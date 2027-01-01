@@ -103,3 +103,65 @@ header.stuck~.flight-tools .release span{position:absolute;clip-path:inset(50%);
   .glider{top:32px;width:94px}
   .scene .flight{width:30%}
 }
+
+/* Small planes stay in the visible gutters as the document scrolls. */
+.travellers{
+  position:fixed;
+  inset:var(--header) 0 0;
+  z-index:2;
+  overflow:hidden;
+  pointer-events:none;
+}
+.traveller{
+  --wing:clamp(24px,2.8vw,42px);
+  --gutter:clamp(4px,calc((100vw - 1280px) / 4),38px);
+  --distance:calc(100dvh - var(--header) - 65px);
+  --drift:5px;
+  position:absolute;
+  top:12px;
+  left:var(--gutter);
+  width:var(--wing);
+  opacity:.78;
+  transform-origin:center;
+  animation:travel-gutter var(--duration,18s) linear infinite;
+  animation-delay:var(--delay,-4s);
+  will-change:transform;
+}
+.traveller-2,.traveller-4{
+  left:calc(100% - var(--gutter) - var(--wing));
+  --drift:-5px;
+}
+.traveller-2{--duration:21s;--delay:-12s}
+.traveller-3{--duration:24s;--delay:-17s;--wing:clamp(20px,2.3vw,34px)}
+.traveller-4{--duration:17s;--delay:-7s;--wing:clamp(20px,2.3vw,34px)}
+@keyframes travel-gutter{
+  0%{transform:translate(0,0) rotate(-75deg)}
+  5%{transform:translate(0,0) rotate(105deg)}
+  26%{transform:translate(var(--drift),calc(var(--distance) * .5)) rotate(105deg)}
+  48%{transform:translate(0,var(--distance)) rotate(105deg)}
+  53%{transform:translate(0,var(--distance)) rotate(285deg)}
+  75%{transform:translate(var(--drift),calc(var(--distance) * .5)) rotate(285deg)}
+  95%,100%{transform:translate(0,0) rotate(285deg)}
+}
+.sky-still .traveller{animation-play-state:paused}
+.motion-paused .traveller{animation-play-state:paused}
+@media(max-width:760px){
+  .traveller{--wing:22px;--gutter:2px;--drift:2px;opacity:.82}
+  .traveller-2{--drift:-2px}
+  .traveller-3,.traveller-4{--wing:18px}
+  .traveller-4{--drift:-2px}
+  .tools{gap:10px}
+  .language a{min-width:30px;min-height:36px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  .traveller{animation:none;will-change:auto}
+  .traveller-2{top:30%}
+  .traveller-3{top:56%}
+  .traveller-4{top:78%}
+}
+@media print{.travellers{display:none}}
+@media(max-width:760px){
+  .traveller{--wing:17px;--gutter:2px;--drift:0px;opacity:.76}
+  .traveller-2,.traveller-4{--drift:0px}
+  .traveller-3,.traveller-4{--wing:14px}
+}

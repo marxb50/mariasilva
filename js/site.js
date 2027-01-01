@@ -52,13 +52,11 @@
   function menu(open=false){
     nav.classList.toggle('open',open);
     toggle.setAttribute('aria-expanded',String(open));
-    if(open) {lang.open=false; $('a',nav).focus({preventScroll:true})}
+    if(open) $('a',nav).focus({preventScroll:true});
   }
   toggle.addEventListener('click',()=>menu(!nav.classList.contains('open')));
   mobile.addEventListener('change',()=>menu());
-  lang.addEventListener('toggle',()=>{if(lang.open) menu()});
   function closeOutside(e){
-    if(!lang.contains(e.target)) lang.open=false;
     if(!toggle.contains(e.target)&&!nav.contains(e.target)) menu();
   }
   document.addEventListener('click',closeOutside);
@@ -66,7 +64,6 @@
   nav.addEventListener('click',()=>menu());
   document.addEventListener('keydown',event=>{
     if(event.key!=='Escape') return;
-    if(lang.open){lang.open=false; $('summary',lang).focus()}
     if(nav.classList.contains('open')){menu();toggle.focus()}
   });
   for(const a of $$('a',lang)){

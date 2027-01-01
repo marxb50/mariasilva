@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 98" fill="none">
+  <path class="piece green" fill="#08a262" d="M15 63V37Q15 28 24 28H50V41C57 36 62 42 59 48Q56 53 50 50V63H37Q41 54 33 54Q25 54 28 63Z"/>
+  <path class="piece yellow" fill="#ffcf34" d="M50 28H76Q85 28 85 37V63H72Q75 71 67 72Q59 72 63 63H50V50Q56 53 59 48C62 42 57 36 50 41Z"/>
+  <path class="piece blue" fill="#08afe3" d="M15 63H28Q25 54 33 54Q41 54 37 63H50V76C43 72 38 78 41 83Q44 88 50 85V97H24Q15 97 15 88Z"/>
+  <path class="piece red" fill="#ea3646" d="M50 63H63Q59 72 67 72Q75 71 72 63H85V88Q85 97 76 97H50V85Q44 88 41 83C38 78 43 72 50 76Z"/>
+  <path class="roof" d="M4.8 34L50 5L95.2 34" stroke="#ea3646" stroke-linecap="round" stroke-linejoin="round" stroke-width="8.5"/>
+</svg>

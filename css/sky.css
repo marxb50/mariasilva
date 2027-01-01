@@ -1,0 +1,80 @@
+/* Motion is enabled only once the stop button works. */
+.scene .sun{transform-origin:50% 50%}
+.scene .sun g:first-child{transform-origin:73px 70px}
+.scene .sun g:nth-of-type(2){transform-origin:73px 63px}
+.scene .flight{transform:none}
+.scene .flight .kite{filter:drop-shadow(1px 2px 0 #fff9)}
+.scene .flight .route{stroke:none}
+.sky-ready .scene .sun{animation:sunrise 6.6s ease-in-out infinite}
+.sky-ready .scene .sun g:first-child{animation:rays 25s linear infinite}
+.sky-ready .scene .sun g:nth-of-type(2){animation:blink 6s linear infinite}
+.sky-ready .scene .curl{animation:breeze 1.15s linear infinite}
+.sky-ready.sky-still .scene :is(.sun,.sun g,.curl){animation-play-state:paused}
+@keyframes sunrise{
+  0%,100%{transform:translate(-3%,3%) rotate(-12deg)}
+  45%{transform:translate(8%,-10%) rotate(9deg)}
+  76%{transform:translate(6%,1%) rotate(-3deg)}
+}
+@keyframes rays{to{transform:rotate(360deg)}}
+@keyframes blink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.06)}}
+@keyframes breeze{to{stroke-dashoffset:-24}}
+.sky,.sky canvas{width:100%;height:100%;pointer-events:none}
+.sky{position:fixed;inset:0;z-index:2;overflow:hidden;contain:strict}
+.sky canvas{display:block}
+.flight-tools{
+  position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:4;
+  display:flex;align-items:center;gap:2px;padding:3px;border-radius:40px;
+  color:var(--deep);background:var(--paper);box-shadow:0 3px 18px #19334b14,0 0 0 1px #075d5626;
+  font-size:14px;font-weight:825
+}
+.flight-tools button{display:flex;align-items:center;justify-content:center;height:42px;border-radius:28px;gap:9px}
+.flight-tools svg{width:23px;height:23px}
+.flight-tools .release{padding:0 13px 0 11px}
+.flight-tools .release.active{background:var(--mint)}
+.flight-tools .motion{width:42px}
+.flight-tools .motion svg{width:17px;height:17px}
+.motion-paused .motion path:first-child,body:not(.motion-paused) .motion path:last-child{display:none}
+.flight-tools button:hover{background:var(--mint);color:var(--ink)}
+.flight-tools button:active{transform:scale(.97)}
+.sky-ready footer{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+@media(max-width:760px){
+  .flight-tools{bottom:calc(12px + env(safe-area-inset-bottom));right:12px;font-size:13px}
+  .flight-tools .release{padding:0 10px;gap:7px}
+  .flight-tools svg{width:20px;height:20px}
+  .flight-tools button{height:40px}
+  .flight-tools .motion{width:40px}
+}
+@media(max-width:359px),(max-height:480px){
+  .release span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+}
+@media print{
+  .sky,.flight-tools{display:none}
+  .sky-ready .scene :is(.sun,.sun g,.curl){animation:none}
+}
+
+/* Reserve the outside corner for motion controls, separate from the room credit. */
+.scene figcaption{right:50%;transform:translateX(50%);white-space:nowrap}
+@media(max-width:760px){
+  .scene figcaption{left:6%;right:auto;transform:none}
+}
+/* Once the page scrolls, tuck the controls into the margin. */
+header.stuck~.flight-tools{right:max(4px,calc((100% - 1280px)/4 - 22px));flex-direction:column;gap:0}
+header.stuck~.flight-tools button{width:40px;height:40px;padding:0}
+header.stuck~.flight-tools .release span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+/* On smaller screens, move both buttons into the sticky header instead of
+   covering the last few words of a paragraph in the narrow margin. */
+@media(max-width:1030px){
+  header.stuck~.flight-tools{
+    inset:calc(var(--header)/2) auto auto calc(50% - 49px);
+    z-index:6;transform:translate(-50%,-50%);flex-direction:row;padding:2px
+  }
+  header.stuck~.flight-tools svg{width:19px;height:19px}
+  header.stuck~.flight-tools .motion svg{width:16px;height:16px}
+}
+@media(max-width:760px){
+  header.stuck~.flight-tools{left:calc(50% + 25px)}
+}
+@media(max-width:540px){
+  .sky-ready header.stuck .brand .identity>span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  header.stuck~.flight-tools{left:calc(50% - 33px)}
+}

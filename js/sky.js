@@ -45,10 +45,10 @@
   const path=Array.from({length:steps+1},(_,i)=>curve.getPointAtLength(i*length/steps));
   let heroBox, heroX=0, heroY=0, heroRadius=0;
   function drawHero(t){
-    const time=t%15;
-    const u=clamp((time-5.5)/8), f=smooth(u)*steps, i=Math.min(steps-1,Math.floor(f));
+    const time=t%12;
+    const u=clamp((time-1.25)/9.5), f=smooth(u)*steps, i=Math.min(steps-1,Math.floor(f));
     const start=path[i], end=path[i+1], mix=f-i;
-    const idle=1-clamp(Math.min(f,steps-f)/24), bob=time*Math.PI*2/3.75;
+    const idle=1-clamp(Math.min(f,steps-f)/24), bob=time*Math.PI*2/3;
     const x=start.x+(end.x-start.x)*mix-14*idle*Math.sin(bob);
     const y=start.y+(end.y-start.y)*mix+10*idle*Math.sin(bob*2);
     const angle=36+Math.atan2(end.y-start.y,end.x-start.x)*180/Math.PI+6*idle*Math.cos(bob);
@@ -64,8 +64,53 @@
       for(const p of wake) p.removeAttribute('d');
     } else {
       let d='';
-      for(let j=Math.max(0,i-93);j<=i-18;j+=2) d+=(d?'L':'M')+path[j].x.toFixed(1)+' '+path[j].y.toFixed(1);
+      for(let j=Math.max(0,i-58);j<=i-12;j+=2) d+=(d?'L':'M')+path[j].x.toFixed(1)+' '+path[j].y.toFixed(1);
       for(const p of wake){p.setAttribute('d',d);p.setAttribute('opacity',1-idle)}
+    }
+  }
+
+  // Keep each illustration anchored to its section while the page scrolls.
+  const gliders = Array.from(document.querySelectorAll('.glider'), (svg, index) => ({
+    svg,
+    kite: svg.querySelector('.kite'),
+    wake: svg.querySelectorAll('.wake'),
+    phase: [0.9, 3.9, 2.3, 5.5][index],
+    waves: [2, 3, 2, 3][index],
+    period: [16, 19, 17, 21][index]
+  }));
+  function sizeRoute(plane){
+    const box=measure(plane.svg);
+    const unit=(box.right-box.left)/202;
+    const section=plane.svg.parentElement;
+    const span=Math.min(section.clientWidth,1280);
+    const padding=parseFloat(getComputedStyle(section).paddingTop);
+    plane.box=box;
+    plane.range=Math.max(0,span/2/unit-75);
+    plane.lift=Math.max(0,padding/2/unit-42);
+    plane.speed=2*Math.PI/plane.period;
+  }
+  function drawGliders(time){
+    for(const plane of gliders){
+      if(plane.box.bottom<scrollY-48 || plane.box.top>scrollY+height+48)continue;
+      const {range,lift,waves,phase}=plane;
+      const a=phase+time*plane.speed;
+      const x=101+range*Math.sin(a);
+      const y=67+lift*Math.sin(waves*a+phase);
+      const heading=Math.atan2(lift*waves*Math.cos(waves*a+phase),range*Math.cos(a));
+      // Turn the folded wings edge-on as the plane reverses direction.
+      const bank=Math.tanh(12*Math.cos(a));
+      const angle=heading*180/Math.PI+36*bank;
+      plane.kite.setAttribute('transform',
+        'translate('+x+' '+y+') rotate('+angle+') scale(.74 '+(.74*bank)+') translate(-73 -41)');
+      let trail='';
+      const gap=70/Math.max(110,range);
+      for(let j=32;j>=0;j--){
+        const t=a-gap*(.53+j/14);
+        const px=101+range*Math.sin(t);
+        const py=67+lift*Math.sin(waves*t+phase);
+        trail+=(trail?'L':'M')+px.toFixed(1)+' '+py.toFixed(1);
+      }
+      for(const line of plane.wake)line.setAttribute('d',trail);
     }
   }
 
@@ -200,6 +245,7 @@
     rects=Array.from(protectedAreas,measure);
     room=measure($('.room'));
     heroBox=measure(flight);
+    gliders.forEach(sizeRoute);
     dirty=false;filterRects();
   }
   function filterRects(){
@@ -258,6 +304,7 @@
     if(dirty)layout();
     if(!width||!height)return;
     if(scrollY<room.bottom+50)drawHero(elapsed);
+    drawGliders(elapsed);
     drawFleet();
   }
   function sync(){

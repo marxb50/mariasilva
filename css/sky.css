@@ -78,3 +78,28 @@ header.stuck~.flight-tools .release span{position:absolute;clip-path:inset(50%);
   .sky-ready header.stuck .brand .identity>span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
   header.stuck~.flight-tools{left:calc(50% - 33px)}
 }
+
+/* The section's top padding is the flight corridor, above the first line of text. */
+:is(.about,.activities,.fees,.contact){position:relative}
+.glider{
+  position:absolute;
+  width:clamp(88px,12vw,166px);
+  top:clamp(40px,4vw,64px);
+  left:50%;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+.glider .curl{transform:translate(28px,24px) scale(.74)}
+ .glider .kite:not([transform]){transform:translate(30px,17px) scale(.73)}
+.glider:has(.kite[transform]) .curl{display:none}
+.glider .wake{opacity:.91}
+.activities .glider .kite path:first-child{fill:#ffb7ae}
+.activities .glider .kite path:nth-child(2){fill:#f76b60}
+.fees .glider .kite path:first-child{fill:#ffe38b}
+.fees .glider .kite path:nth-child(2){fill:#ffb632}
+.contact .glider .kite path:first-child{fill:#a9dcfa}
+.contact .glider .kite path:nth-child(2){fill:#58afe5}
+@media(max-width:760px){
+  .glider{top:32px;width:94px}
+  .scene .flight{width:30%}
+}

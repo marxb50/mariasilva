@@ -4,6 +4,9 @@
   const desk=$('#admin'), list=$('#message-list'), detail=$('#message');
   const feedback=$('#desk-feedback'), search=$('#find-request'), filter=$('#filter-status');
   const views=[...desk.querySelectorAll('[data-view]')];
+  const t=(br,en)=>pt?br:en;
+  const titles=pt?['Consultas das famílias','Calendário de vagas','Pedidos por dia','Relatórios','Calculadora','Sugestões das famílias']:
+    ['Family enquiries','Availability calendar','Requests by day','Reports','Calculator','Family suggestions'];
   const dayName=day=>labels[weekdays.indexOf(day)];
   const when=row=>row.arrival+' – '+row.departure;
   const locale=document.documentElement.lang;
@@ -31,10 +34,20 @@
   function clearFilter(){
     search.value='';
     filter.value='';
+    stage.value='';
   }
   function update(row,changes){
     try{
+      if(changes.status===4&&diary.check(row.sessions,row.id)!=='ok'){
+        feedback.textContent=t('Não foi possível confirmar. Revise as datas, os horários e as vagas no calendário.',
+          'Unable to confirm. Review dates, times and available places in the calendar.');
+        render();
+        feedback.scrollIntoView({block:'center'});
+        return;
+      }
       demo.update(row,changes);
+      window.dispatchEvent(new Event('availabilitychange'));
+      if(changes.deleted)history.replaceState(null,'','#admin');
       feedback.textContent=changes.deleted ? (pt?'Consulta excluída.':'Enquiry deleted.') :
         (pt?'Situação atualizada.':'Status updated.');
     }catch{
@@ -47,21 +60,23 @@
     selected=row.id;
     mobileDetail=true;
     view='inbox';
+    history.replaceState(null,'','#admin/'+row.id);
     render();
     if(matchMedia('(max-width:760px)').matches)desk.scrollTop=0;
     detail.focus({preventScroll:true});
   }
-  function rowButton(row,compact=false){
+  function rowButton(row,compact=false,session=null){
     const el=button(compact?'week-entry':'entry',undefined,()=>showRow(row));
     const name=element('strong','',row.name);
     const status=element('span','flag state-'+row.status,statuses[row.status]);
     if(compact){
-      el.append(element('span','span-time',when(row)),name,status);
+      el.append(element('span','span-time',session?diary.format(session.date)+' · '+when(session):when(row)),name,status);
     }else{
       const head=element('span','entry-head');
       head.append(name,status);
       el.append(head,element('span','snippet',row.message),
-        element('span','entry-time',row.days.map(day=>dayName(day).slice(0,3)).join(' · ')+'   /   '+when(row)));
+        element('span','entry-time',row.sessions?diary.format(row.sessions[0].date)+' · '+when(row.sessions[0])+
+          (row.sessions.length>1?' +'+(row.sessions.length-1):''):row.days.map(day=>dayName(day).slice(0,3)).join(' · ')+'   /   '+when(row)));
       if(row.id===selected)el.setAttribute('aria-current','true');
     }
     return el;
@@ -75,6 +90,7 @@
     who.append(element('h3','',row.name),element('span','address',row.email));
     const select=element('select','status state-'+row.status);
     options(select);
+    if(!row.sessions)select.options[4].disabled=true;
     select.value=String(row.status);
     select.setAttribute('aria-label',pt?'Situação da consulta':'Enquiry status');
     select.addEventListener('change',()=>{
@@ -82,16 +98,21 @@
       detail.querySelector('.status')?.focus({preventScroll:true});
     });
     subject.append(who,select);
-    const time=row.created ? dateFormat.format(row.created)+' · '+(pt?'Londres':'London') :
+    const time=row.created&&!row.id.startsWith('sample-') ? dateFormat.format(row.created)+' · '+(pt?'Londres':'London') :
       (pt?'Exemplo fictício':'Sample enquiry');
     const plan=element('dl','plan');
     const month=row.start?demo.monthLabel(row.start):(pt?'A combinar':'Flexible');
-    for (const [label,value] of [
+    const lines=row.sessions?[
+      ...row.sessions.map(s=>[diary.format(s.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}),when(s)]),
+      [t('Horas pedidas','Hours requested'),diary.hours(diary.total(row.sessions,diary.duration))],
+      [t('Estimativa','Estimated fees'),diary.gbp(diary.total(row.sessions,s=>diary.cost(s)))]
+    ]:[
       [pt?'Dias pedidos':'Requested days',row.days.map(dayName).join(', ')],
       [pt?'Entrada e saída':'Drop-off and pick-up',when(row)],
       [pt?'Início':'Start',month],
       [pt?'Total semanal':'Weekly hours',demo.weekly(row)]
-    ]){
+    ];
+    for(const [label,value] of lines){
       const block=element('div','');
       block.append(element('dt','',label),element('dd','',value));
       plan.append(block);
@@ -105,6 +126,9 @@
     });
     actions.append(remove);
     detail.replaceChildren(back,element('span','stamp-time',time),subject,plan,
+      element('p','help',row.sessions?t('Confirmar ocupa uma vaga em cada data. Mudar a situação libera as vagas.',
+        'Confirming takes one place on each date. Changing the status releases the places.'):
+        t('Preferência semanal sem datas específicas.','Weekly preference without specific dates.')),
       element('h4','',pt?'Mensagem':'Message'),element('p','message-body',row.message),actions);
   }
   function showWeek(rows){
@@ -112,14 +136,56 @@
     week.replaceChildren();
     weekdays.forEach((day,index)=>{
       const column=element('section','day-column');
-      const today=rows.filter(row=>row.days.includes(day)).sort((a,b)=>a.arrival.localeCompare(b.arrival));
+      const today=rows.flatMap(row=>row.sessions?
+        row.sessions.filter(s=>diary.dayName(s.date)===day).map(s=>({row,s})):row.days.includes(day)?[{row}]:[]);
+      today.sort((a,b)=>(a.s?.date||'').localeCompare(b.s?.date||'')||(a.s||a.row).arrival.localeCompare((b.s||b.row).arrival));
       const heading=element('h3','',labels[index]);
       heading.append(element('span','day-count',today.length));
       column.append(heading);
-      for(const row of today)column.append(rowButton(row,true));
+      for(const {row,s} of today)column.append(rowButton(row,true,s));
       if(!today.length)column.append(element('p','',pt?'Sem pedidos':'No requests'));
       week.append(column);
     });
+  }
+  const stage=$('#idea-stage');
+  diary.stages.forEach((label,i)=>stage.add(new Option(label,i)));
+  stage.onchange=render;
+  function showIdeas(items){
+    const root=$('#ideas');
+    root.replaceChildren();
+    for(const idea of items){
+      if(stage.value!==''&&String(idea.stage)!==stage.value)continue;
+      const article=element('article','sheet idea');
+      const top=element('div','chosen');
+      const progress=element('select','status state-'+idea.stage);
+      progress.setAttribute('aria-label',t('Situação da sugestão','Suggestion status'));
+      diary.stages.forEach((label,i)=>progress.add(new Option(label,i)));
+      progress.value=idea.stage;
+      function edit(patch){
+        try{diary.ideaUpdate(idea.id,patch);render()}
+        catch{feedback.textContent=demo.problem}
+      }
+      progress.onchange=()=>edit({stage:Number(progress.value)});
+      top.append(element('strong','',diary.categories[idea.topic]),progress);
+      const actions=element('div','chosen');
+      const remove=button('remove',t('Excluir','Delete'),()=>{
+        const yes=button('remove confirm',t('Confirmar exclusão','Confirm deletion'),()=>edit(null));
+        const no=button('link',t('Cancelar','Cancel'),()=>actions.replaceChildren(stamp,remove));
+        actions.replaceChildren(no,yes);
+      });
+      const stamp=element('span','stamp-time',dateFormat.format(idea.created));
+      actions.append(stamp,remove);
+      article.append(top,element('p','message-body',idea.text),actions);
+      root.append(article);
+    }
+    if(!root.children.length){
+      const blank=element('div','sheet empty-ideas');
+      blank.append(element('h3','',t('Nenhuma sugestão aqui ainda','No suggestions here yet')),
+        button('link',t('Testar a aba de sugestões','Try the suggestions form'),()=>{
+          close();location.hash='suggestions';$('#suggestions').click();$('#family').scrollIntoView();
+        }));
+      root.append(blank);
+    }
   }
   function render(){
     let entries;
@@ -130,9 +196,24 @@
       [row.name,row.email,row.message].some(s=>s.toLocaleLowerCase().includes(q)));
     $('#total').textContent=entries.length;
     for(const toggle of views)toggle.setAttribute('aria-pressed',String(toggle.dataset.view===view));
-    $('#no-results').hidden=rows.length!==0;
+    $('#active-title').textContent=titles[views.findIndex(button=>button.dataset.view===view)];
+    const messages=view==='week'||view==='inbox';
+    $('.desk-tools').hidden=$('.desk-foot').hidden=!messages;
+    $('#no-results').hidden=!messages||rows.length!==0;
+    const sections={calendar:'#availability',reports:'#reports',calculator:'#calculator',suggestions:'#suggestion-list'};
+    for(const [name,id] of Object.entries(sections))$(id).hidden=view!==name;
     $('#inbox').hidden=!rows.length||view!=='inbox';
     $('#planner').hidden=!rows.length||view!=='week';
+    try{
+      const ideas=diary.ideas();
+      const unread=ideas.filter(s=>s.stage===0).length;
+      $('#idea-count').textContent=unread;
+      $('#idea-count').hidden=!unread;
+      if(view==='suggestions')showIdeas(ideas);
+      if(view==='reports')reports.draw();
+      if(view==='calendar')calendarUI.refresh();
+    }catch(err){feedback.textContent=demo.problem;console.error(err)}
+    if(!messages)return;
     if(!rows.length){
       detail.replaceChildren();
       list.replaceChildren();
@@ -151,7 +232,13 @@
     feedback.textContent='';
     render();
   }
-  views.forEach(el=>el.addEventListener('click',()=>changeView(el.dataset.view)));
+  views.forEach(el=>el.addEventListener('click',()=>{
+    clearFilter();
+    const key=el.dataset.view;
+    history.replaceState(null,'',key==='inbox'?'#admin':'#admin/'+key);
+    changeView(key);
+    desk.scrollTop=0;
+  }));
   search.addEventListener('input',()=>changeView(view));
   filter.addEventListener('change',()=>changeView(view));
   $('#samples').addEventListener('click',()=>{
@@ -164,9 +251,14 @@
     const hash=location.hash;
     if(hash==='#admin' || hash.startsWith('#admin/')){
       clearFilter();
-      selected=hash.split('/')[1]||'';
-      mobileDetail=!!selected;
-      changeView('inbox');
+      const path=hash.split('/')[1]||'';
+      const page=views.find(btn=>btn.dataset.view===path);
+      changeView(page?path:'inbox');
+      if(!page&&path){
+        selected=path;
+        mobileDetail=true;
+        render();
+      }
       if(!desk.open)desk.showModal();
       desk.scrollTop=0;
     }else{
@@ -180,6 +272,9 @@
   }
   $('.close-desk').addEventListener('click',close);
   desk.addEventListener('cancel',event=>{event.preventDefault();close()});
+  $('#parent-preview').addEventListener('click',()=>{
+    close();history.replaceState(null,'','#contact');
+  });
   $('#test-request').addEventListener('click',e=>{
     e.preventDefault();
     close();
@@ -188,7 +283,7 @@
   });
   window.addEventListener('hashchange',route);
   window.addEventListener('storage',event=>{
-    if(desk.open && (event.key===demo.key || event.key===null))render();
+    if(desk.open && (!event.key||event.key.startsWith('mariasilva:demo:')))render();
   });
   route();
 })();

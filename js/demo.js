@@ -4,7 +4,7 @@ const demo = (() => {
   const key = 'mariasilva:demo:requests:1';
   const weekdays = ['Mon','Tue','Wed','Thu'];
   const labels = pt ? ['Segunda','Terça','Quarta','Quinta'] : ['Monday','Tuesday','Wednesday','Thursday'];
-  const statuses = pt ? ['Nova','Em conversa','Respondida'] : ['New','In discussion','Replied'];
+  const statuses = pt ? ['Nova','Em conversa','Respondida','Em espera','Confirmada'] : ['New','In discussion','Replied','Waiting list','Confirmed'];
   const problem = pt
     ? 'Não foi possível salvar aqui. Verifique se o navegador permite o armazenamento local.'
     : 'Unable to save here. Check that your browser allows local storage.';
@@ -47,9 +47,15 @@ const demo = (() => {
   }
   function list(){
     const saved=read();
+    const stampKey=key+':examples';
+    let stamp=Number(localStorage.getItem(stampKey));
+    if(!stamp){
+      stamp=Date.now();
+      localStorage.setItem(stampKey,String(stamp));
+    }
     const examples=samples.map((sample,i)=>{
       const change=saved.find(row=>row.id===sample.id);
-      return {...sample, start:nextMonth(i+1), status:change?.status??sample.status, deleted:change?.deleted};
+      return {...sample,created:stamp-i*86400000,start:nextMonth(i+1),status:change?.status??sample.status,deleted:change?.deleted};
     });
     return [...saved.filter(row=>!row.id.startsWith('sample-')), ...examples.filter(row=>!row.deleted)];
   }

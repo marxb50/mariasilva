@@ -9,6 +9,7 @@
     ['Family enquiries','Enrolments','Availability calendar','Requests by day','Reports','Calculator','Family suggestions'];
   const dayName=day=>labels[weekdays.indexOf(day)];
   const when=row=>row.arrival+' – '+row.departure;
+  const rateLabel=s=>(s.mode==='daily'||(!s.mode&&diary.duration(s)===570))?t('Diária','Full day'):t('Por hora','Hourly');
   const locale=document.documentElement.lang;
   const dateFormat=new Intl.DateTimeFormat(locale,{
     day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'
@@ -75,7 +76,7 @@
       const head=element('span','entry-head');
       head.append(name,status);
       el.append(head,element('span','snippet',row.message),
-        element('span','entry-time',row.sessions?diary.format(row.sessions[0].date)+' · '+when(row.sessions[0])+
+        element('span','entry-time',row.sessions?diary.format(row.sessions[0].date)+' · '+rateLabel(row.sessions[0])+' ('+when(row.sessions[0])+')'+
           (row.sessions.length>1?' +'+(row.sessions.length-1):''):row.days.map(day=>dayName(day).slice(0,3)).join(' · ')+'   /   '+when(row)));
       if(row.id===selected)el.setAttribute('aria-current','true');
     }
@@ -105,7 +106,7 @@
     const plan=element('dl','plan');
     const month=row.start?demo.monthLabel(row.start):(pt?'A combinar':'Flexible');
     const lines=row.sessions?[
-      ...row.sessions.map(s=>[diary.format(s.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}),when(s)]),
+      ...row.sessions.map(s=>[diary.format(s.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}),rateLabel(s)+' · '+when(s)]),
       [t('Horas pedidas','Hours requested'),diary.hours(diary.total(row.sessions,diary.duration))],
       [t('Estimativa','Estimated fees'),diary.gbp(diary.total(row.sessions,s=>diary.cost(s)))]
     ]:[

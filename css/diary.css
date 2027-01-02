@@ -33,13 +33,17 @@
 #family .demo-note p{display:inline;margin-right:6px}
 #dates-picked:empty,.response:empty{display:none}
 #dates-picked{display:grid;gap:14px}
-#dates-picked fieldset{padding:12px 14px 14px;border:1px solid #c4dcd7;border-radius:14px}
-#dates-picked legend{padding:0 5px}
+#dates-picked fieldset{padding:12px 14px 14px;border:1px solid #c4dcd7;border-radius:14px;background:#fafdfb}
+#dates-picked legend{padding:0 6px;font-size:15px}
 #dates-picked legend::first-letter{text-transform:uppercase}
 #matches:empty{display:none}
 #matches a{display:block;font-size:14px;overflow-wrap:anywhere}
 #dates-picked .link{font-size:14px}
-#dates-picked .chosen{color:var(--deep);margin-bottom:10px;font-size:15px}
+#dates-picked .chosen{color:var(--deep);margin-bottom:10px;font-size:14px;gap:8px;flex-wrap:wrap}
+#dates-picked .session-summary{font-weight:780}
+#dates-picked .session-summary.invalid{color:#ab2221}
+#dates-picked .times{margin-top:12px}
+#family .times[hidden]{display:none}
 .chosen,.month-title{justify-content:space-between}
 .response{font-weight:850;color:var(--deep)}
 #family .times,.management .times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -53,17 +57,27 @@
   .contact .split>div:first-child{grid-row:2}
 }
 .month-grid{--free:#dcf4e9;--wait:#ffefc4;--closed:#f1f3f4;margin-top:12px}
+#family-calendar{margin-top:8px;padding:14px;background:#fafdfb;border:1px solid #d5e6e0;border-radius:16px}
 #manage-calendar{margin-top:0;padding:18px;background:white;border-radius:20px;border:1px solid var(--line)}
 .month-title{margin-bottom:14px}
 .month-title strong{font:720 clamp(21px,2vw,27px)/1.2 var(--display);letter-spacing:-.04em}
+.month-pick{
+  flex:1;min-width:0;width:auto;max-width:100%;height:auto;min-height:40px;margin:0;padding:6px 10px;
+  border:1px solid transparent;border-radius:10px;background:transparent;
+  font:720 clamp(18px,2vw,24px)/1.2 var(--display);letter-spacing:-.035em;color:var(--ink);
+  text-align:center;cursor:pointer
+}
+.month-pick:hover{background:var(--mint);border-color:#c4dcd7}
+.month-pick:focus-visible{outline:3px solid #1265b2;outline-offset:2px}
 .month-title strong::first-letter,#edit-title::first-letter,#dashboard h3::first-letter{text-transform:uppercase}
-.month-title button,.date-control button{display:grid;place-items:center;width:40px;height:40px;background:var(--mint);color:var(--deep);border-radius:50%;font:800 28px/1 Nunito,sans-serif}
+.month-title button,.date-control button{display:grid;place-items:center;flex:none;width:40px;height:40px;background:var(--mint);color:var(--deep);border-radius:50%;font:800 28px/1 Nunito,sans-serif}
 .month-title button:disabled{opacity:.35;cursor:default}
 .month-title button:enabled:hover,.date-control button:hover{background:var(--deep);color:white}
 .dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
 .dates>span{font-size:14px;color:var(--body);font-weight:800;margin-bottom:4px}
 .dates button{display:flex;align-items:center;justify-content:center;gap:4px;position:relative;border-radius:11px;min-height:48px;font:850 17px/1.1 Nunito,sans-serif;transition:background .15s,transform .15s}
 .free{--key:#07856e;--fill:var(--free);color:var(--deep)}
+.pickable{--fill:#e7f4ef;color:var(--deep)}
 .wait{--key:#de9306;--fill:var(--wait);color:#73430b}
 .closed{--key:#b0bbbf;--fill:var(--closed);color:#64717d}
 .dates button{background:var(--fill)}
@@ -200,6 +214,8 @@ form.sheet{gap:15px}
   .dates button[aria-current=date]:after{bottom:1px;height:2px}
   .dates>span{font-size:12px}
   .month-title strong{font-size:20px;text-align:center}
+  .month-pick{font-size:17px;padding:4px 6px}
+  #family-calendar{padding:11px 9px}
   #family .times input,.management .times input{font-size:16px}
   #family .demo-note p,#family .demo-note .link{font-size:14px}
   #family .demo-note{padding:10px 12px}
@@ -235,6 +251,10 @@ form.sheet{gap:15px}
   .sections button{font-size:12px}
   #total,#idea-count{font-size:11px;min-width:17px;height:17px;padding:0 2px}
   .month-title strong{font-size:18px}
+  .month-pick{font-size:15px;padding:4px 2px}
+  .month-title button{width:34px;height:34px;font-size:24px}
+  #family-calendar{padding:9px 6px}
+  #family-calendar .dates button{min-height:40px;font-size:15px}
   .dates{gap:2px}
   .desk-intro .heart{display:none}
 }

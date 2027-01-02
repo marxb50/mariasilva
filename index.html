@@ -204,7 +204,7 @@
       </div>
       <div class="paper" id="family">
         <div class="family-tabs" role="group" aria-label="Contact Maria">
-          <button type="button" id="places-tab" aria-pressed="true"><svg class="icon i-calendar" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Availability</button>
+          <button type="button" id="places-tab" aria-pressed="true"><svg class="icon i-calendar" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Dates</button>
           <button type="button" id="suggestions" aria-pressed="false"><svg class="icon i-idea" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6m-5 3h4M9 15c0-2-4-2-4-7a7 7 0 0 1 14 0c0 5-4 5-4 7z"/></svg>Suggestions</button>
         </div>
         <form id="suggest-form" method="post" autocomplete="off" hidden>
@@ -226,18 +226,12 @@
             <label>Your name<input type="text" required name="name" maxlength="80" pattern=".*\S.*"></label>
             <label>Email address<input type="email" required name="email" maxlength="160"></label>
           </div>
-          <div class="pair">
-            <fieldset><legend>Preferred days</legend>
-              <div class="days"><label><input type="checkbox" name="days" value="Mon"><span>Mon</span></label><label><input type="checkbox" name="days" value="Tue"><span>Tue</span></label><label><input type="checkbox" name="days" value="Wed"><span>Wed</span></label><label><input type="checkbox" name="days" value="Thu"><span>Thu</span></label></div>
-            </fieldset>
-            <label>Ideal start month <small>(optional)</small>
-              <select name="start"><option value="">Flexible</option></select>
-            </label>
-          </div>
-          <div class="pair times">
-    <label>Drop-off<input type="time" required min="08:00" max="17:29" value="08:00" name="arrival"></label>
-    <label>Pick-up<input type="time" required min="08:01" max="17:30" value="17:30" name="departure"></label>
-  </div>
+          <fieldset class="calendar-field">
+            <legend>Choose the month and days</legend>
+            <div id="family-calendar" class="month-grid"></div>
+            <p class="help">Monday to Thursday, 8am to 5:30pm. Click the days you need and choose full day or hourly care.</p>
+          </fieldset>
+          <div id="dates-picked"></div>
           <div class="week-total"><svg aria-hidden="true" class="house" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 98" fill="none">
   <path class="piece green" fill="#08a262" d="M15 63V37Q15 28 24 28H50V41C57 36 62 42 59 48Q56 53 50 50V63H37Q41 54 33 54Q25 54 28 63Z"/>
   <path class="piece yellow" fill="#ffcf34" d="M50 28H76Q85 28 85 37V63H72Q75 71 67 72Q59 72 63 63H50V50Q56 53 59 48C62 42 57 36 50 41Z"/>

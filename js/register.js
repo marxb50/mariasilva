@@ -109,11 +109,11 @@ const registerUI=(()=>{
     f.until.value=record?.until||'';
     form.dataset.link=record?.enquiryId||enquiry?.id||'';
     const old=record?.times||enquiry?.sessions||[];
-    fixed=old.filter(s=>s.date).map(s=>({...s}));
+    fixed=old.filter(s=>s.date).map(({date,arrival,departure})=>({date,arrival,departure}));
     pattern=fixed.length?'fixed':'weekly';
     weekly=weekdays.map((day,index)=>{
       const item=old.find(s=>s.day===day);
-      dayButtons[index].checked=!!(item||enquiry?.days.includes(day));
+      dayButtons[index].checked=!!(item||enquiry?.days?.includes(day));
       return {day,arrival:item?.arrival||enquiry?.arrival||presets.arrival,departure:item?.departure||enquiry?.departure||presets.departure};
     });
     paintTimes();

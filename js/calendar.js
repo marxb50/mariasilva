@@ -10,41 +10,74 @@ const calendarUI=(()=>{
     let current=month(firstOpen(dateOf()));
     function render(focus=''){
       const today=dateOf();
-      let lookup;
-      try{lookup=schedule()}catch{root.textContent=demo.problem;return}
-      const name=demo.monthLabel(current.slice(0,7));
+      let lookup=null;
+      if(admin){
+        try{lookup=schedule()}catch{root.textContent=demo.problem;return}
+      }
+      const firstMonth=month(today), lastMonth=month(today,35);
+      if(current<firstMonth)current=firstMonth;
+      if(current>lastMonth)current=lastMonth;
+      const cap=str=>str?str[0].toLocaleUpperCase(document.documentElement.lang)+str.slice(1):str;
+      const name=cap(demo.monthLabel(current.slice(0,7)));
+      const monthControl=admin
+        ? `<strong aria-live="polite">${name}</strong>`
+        : `<select class="month-pick" aria-label="${t('Mês e ano','Month and year')}">${
+            Array.from({length:36},(_,i)=>{
+              const m=month(today,i), ym=m.slice(0,7);
+              return `<option value="${m}"${m===current?' selected':''}>${cap(demo.monthLabel(ym))}</option>`;
+            }).join('')
+          }</select>`;
+      const legend=admin
+        ? `<div class="legend">${Object.entries(label).map(([k,v])=>`<span class="${k}">${v}</span>`).join('')}</div>`
+        : '';
       root.innerHTML=`<div class="month-title">
-        <button type="button" data-move="-1" aria-label="${t('Mês anterior','Previous month')}" ${current<=month(today)?'disabled':''}>‹</button>
-        <strong aria-live="polite">${name}</strong>
-        <button type="button" data-move="1" aria-label="${t('Próximo mês','Next month')}" ${current>=month(today,35)?'disabled':''}>›</button>
-        </div><div class="dates">${days.map(d=>`<span>${d}</span>`).join('')}</div>
-        <div class="legend">${Object.entries(label).map(([k,v])=>`<span class="${k}">${v}</span>`).join('')}</div>`;
+        <button type="button" data-move="-1" aria-label="${t('Mês anterior','Previous month')}" ${current<=firstMonth?'disabled':''}>‹</button>
+        ${monthControl}
+        <button type="button" data-move="1" aria-label="${t('Próximo mês','Next month')}" ${current>=lastMonth?'disabled':''}>›</button>
+        </div><div class="dates">${days.map(d=>`<span>${d}</span>`).join('')}</div>${legend}`;
       const grid=root.querySelector('.dates');
       for(let i=0;i<dow(current);i++)grid.append(document.createElement('span'));
       for(const date of period(current,'month')){
-        const {slot,left}=lookup(date);
         const past=date<today;
-        const type=past?'past':!slot?'closed':left?'free':'wait';
-        const detail=past?t('Passou','Past'):left?available(left):label[type];
-        const times=slot?slot.arrival+'–'+slot.departure:'';
+        const off=dow(date)>3;
         const button=document.createElement('button');
         button.type='button';
-        button.className=type;
         button.dataset.date=date;
-        button.disabled=past||dow(date)>3||(!admin&&!slot);
-        button.setAttribute('aria-pressed',selected(date));
+        button.setAttribute('aria-pressed',String(Boolean(selected(date))));
         if(date===today)button.setAttribute('aria-current','date');
-        button.title=[format(date,{weekday:'long',day:'numeric',month:'long'}),detail,times].filter(Boolean).join(' · ');
-        button.setAttribute('aria-label',button.title);
         button.textContent=String(Number(date.slice(-2)));
-        const hint=document.createElement('small');
-        hint.textContent=type==='free'?left:type==='wait'?'…':type==='closed'?'–':'';
-        hint.setAttribute('aria-hidden','true');
-        button.append(hint);
+        if(admin){
+          const {slot,left}=lookup(date);
+          const type=past?'past':!slot?'closed':left?'free':'wait';
+          const detail=past?t('Passou','Past'):left?available(left):label[type];
+          const times=slot?slot.arrival+'–'+slot.departure:'';
+          button.className=type;
+          button.disabled=past||off;
+          button.title=[format(date,{weekday:'long',day:'numeric',month:'long'}),detail,times].filter(Boolean).join(' · ');
+          button.setAttribute('aria-label',button.title);
+          const hint=document.createElement('small');
+          hint.textContent=type==='free'?left:type==='wait'?'…':type==='closed'?'–':'';
+          hint.setAttribute('aria-hidden','true');
+          button.append(hint);
+        }else{
+          // Public calendar never discloses vacancy counts or remaining places.
+          const type=past?'past':off?'closed':'pickable';
+          const detail=past?t('Passou','Past'):off?label.closed:'';
+          button.className=type;
+          button.disabled=past||off;
+          button.title=[format(date,{weekday:'long',day:'numeric',month:'long'}),detail].filter(Boolean).join(' · ');
+          button.setAttribute('aria-label',button.title);
+        }
         grid.append(button);
       }
       if(focus)root.querySelector(focus)?.focus({preventScroll:true});
     }
+    root.addEventListener('change',event=>{
+      const select=event.target.closest('.month-pick');
+      if(!select)return;
+      current=select.value;
+      render('.month-pick');
+    });
     root.addEventListener('click',event=>{
       const btn=event.target.closest('button');
       if(!btn||btn.disabled)return;
@@ -146,7 +179,7 @@ const calendarUI=(()=>{
       refresh();
       window.dispatchEvent(new Event('availabilitychange'));
       feedback.textContent=(list.length>1?t('Quatro datas salvas.','Four dates saved.'):t('Dia salvo.','Day saved.'))+
-        t(' Calendário das famílias atualizado.',' Family calendar updated.');
+        t(' Vagas atualizadas no Admin.',' Admin availability updated.');
     }catch{feedback.textContent=demo.problem}
   });
   function refresh(){

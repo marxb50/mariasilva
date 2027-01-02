@@ -45,6 +45,12 @@
   const path=Array.from({length:steps+1},(_,i)=>curve.getPointAtLength(i*length/steps));
   let heroBox, heroX=0, heroY=0, heroRadius=0;
   function drawHero(t){
+    if(window.origamiFlight?.active){
+      heroX=window.origamiFlight.x;
+      heroY=window.origamiFlight.y;
+      heroRadius=window.origamiFlight.radius;
+      return;
+    }
     const time=t%12;
     const u=clamp((time-1.25)/9.5), f=smooth(u)*steps, i=Math.min(steps-1,Math.floor(f));
     const start=path[i], end=path[i+1], mix=f-i;
@@ -90,6 +96,7 @@
     plane.speed=2*Math.PI/plane.period;
   }
   function drawGliders(time){
+    if(window.origamiFlight?.active)return;
     for(const plane of gliders){
       if(plane.box.bottom<scrollY-48 || plane.box.top>scrollY+height+48)continue;
       const {range,lift,waves,phase}=plane;
@@ -232,7 +239,7 @@
   const protectedAreas=document.querySelectorAll([
     '.hero-copy','.gallery-btn','.scene figcaption','.facts li','.assembly','.biography',
     '.activities h2','.activities .wrap>p','.photos figure','.credit','.fees>div',
-    '.reviews .wrap','.faq h2','.faq details','.contact .split>div','footer .wrap'
+    '.reviews .wrap','.faq h2','.faq details','.contact .split>div','.contact-head>div','.contact-info','#family','footer .wrap'
   ].join(','));
   function measure(el){
     const r=el.getBoundingClientRect();

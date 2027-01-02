@@ -159,9 +159,41 @@ header.stuck~.flight-tools .release span{position:absolute;clip-path:inset(50%);
   .traveller-3{top:56%}
   .traveller-4{top:78%}
 }
-@media print{.travellers{display:none}}
+@media print{.travellers,.origami-stage{display:none}}
 @media(max-width:760px){
   .traveller{--wing:17px;--gutter:2px;--drift:0px;opacity:.76}
   .traveller-2,.traveller-4{--drift:0px}
   .traveller-3,.traveller-4{--wing:14px}
+}
+
+/* 3D Blood Wasm Model 279 Origami planes replace the flat Hero and section gliders. */
+.origami-ready .scene .flight,
+.origami-ready .glider{opacity:0;visibility:hidden}
+.origami-stage{display:block;pointer-events:none}
+.origami-hero{
+  position:absolute;
+  inset:-18% -14% -8% -18%;
+  width:132%;
+  height:126%;
+  z-index:2;
+}
+.origami-glider{
+  position:absolute;
+  top:-18px;
+  left:50%;
+  transform:translateX(-50%);
+  width:min(100%,1280px);
+  height:clamp(128px,11.5vw,172px);
+  z-index:3;
+}
+@media(max-width:760px){
+  .origami-hero{
+    inset:-14% -4% -6% -4%;
+    width:108%;
+    height:120%;
+  }
+  .origami-glider{
+    top:-14px;
+    height:94px;
+  }
 }

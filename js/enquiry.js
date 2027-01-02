@@ -166,7 +166,7 @@
     const entries=sorted();
     let lookup=null;
     try{lookup=diary.schedule()}catch{}
-    emptyPrompt.hidden=entries.length>0;
+    if(emptyPrompt)emptyPrompt.hidden=entries.length>0;
     pickedBox.replaceChildren(...entries.map(item=>{
       const waiting=lookup?!lookup(item.date).left:false;
       return buildCard(item,waiting);

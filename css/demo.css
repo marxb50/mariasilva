@@ -1,0 +1,207 @@
+/* Access to the test panel */
+.admin-link,.close-desk,.switch-view,.switch-view button,.desk-bar,.desk-intro,.desk-tools,.entry-head,.subject,.entry-actions,.week-total{
+  display:flex;align-items:center
+}
+.admin-link{min-height:42px;gap:6px;font-size:14px;font-weight:800;color:var(--body)}
+.admin-link:hover,.close-desk:hover{color:var(--green);text-decoration:underline}
+.admin-link .icon{width:16px;height:16px}
+.top .tools{gap:clamp(12px,1.35vw,21px)}
+.top nav{gap:clamp(16px,1.89vw,30px)}
+@media(max-width:1199px){
+  .top .admin-link .icon{display:none}
+  .top{gap:10px}
+  .top .tools{gap:10px}
+  .top nav{gap:15px}
+}
+@media(min-width:1031px) and (max-width:1110px){
+  .top .identity{font-size:22px}
+  .top .top-cta{padding-inline:13px}
+  .top nav{gap:13px}
+  .top nav a{font-size:14px}
+}
+@media(max-width:760px){
+  .top .tools{gap:9px}
+  .top .admin-link{font-size:13px}
+}
+@media(max-width:540px){
+  .top .identity{font-size:clamp(17px,5.1vw,22px);gap:5px}
+  .top.wrap{width:94%;gap:5px}
+  .top .tools{gap:6px}
+  .sky-ready header.stuck~.flight-tools{left:calc(50% - 58px)}
+}
+@media(max-width:354px){
+  .top .identity{font-size:16px}
+  .top .tools{gap:5px}
+  .top .nav-toggle{width:34px;height:36px}
+  .top .language a{min-width:27px}
+  .sky-ready header.stuck~.flight-tools{left:calc(50% - 55px)}
+  header.stuck~.flight-tools button{width:35px;height:36px}
+}
+
+/* Estimate the requested hours as each day slots into the house. */
+.demo-note{padding:14px 16px;border-radius:14px;background:#fff4cf}
+.demo-note p,.demo-note button{font-size:15px}
+.demo-note .policy{display:inline}
+#fill-example{margin-top:8px}
+.times{grid-template-columns:1fr 1fr;gap:12px}
+.pair label{min-width:0}
+.times input{appearance:none;font:inherit;font-weight:650}
+.week-total{gap:16px;padding:15px 17px;border-radius:16px;background:var(--mint)}
+.week-total .house{width:52px;flex:none}
+.week-total .house path{opacity:.23;transition:opacity .23s}
+.week-total .house .selected{opacity:1}
+.week-total output{display:block;font-weight:900;color:var(--deep);font-size:18px;line-height:1.24}
+.week-total small{font-size:14px;line-height:1.3;display:block;margin-top:4px}
+#thanks .house{width:84px;margin-bottom:20px}
+#thanks .btn{margin:0 14px 12px 0}
+
+/* The inbox and the week share one large sheet. */
+#admin{
+  width:min(1160px,96vw);max-width:none;max-height:94dvh;min-height:min(750px,92dvh);
+  padding:0;background:#fffcf4;border:0;border-radius:26px;color:var(--ink);
+  box-shadow:0 20px 85px #12243535;overscroll-behavior:contain;
+  scrollbar-color:#9bbeb7 transparent;scrollbar-width:thin;
+}
+#admin::backdrop{background:#102c43a6}
+.desk-bar,.desk-intro,.entry-head,.subject,.day-column h3{justify-content:space-between;gap:16px}
+.desk-bar{position:sticky;top:0;z-index:1;padding:16px 4%;background:var(--paper);border-bottom:1px solid #dbe6de}
+.desk-bar .identity{font-size:23px;gap:8px}
+.close-desk{gap:7px;min-height:42px;font-size:15px;font-weight:800}
+.desk-body{padding:30px 4%;font-size:16px}
+.desk-intro h2{font-size:clamp(33px,3.6vw,50px);margin:0 0 10px}
+.desk-intro .heart{display:inline-block;width:.77em;margin-left:.32em;vertical-align:middle;transform:rotate(12deg)}
+.desk-intro p{line-height:1.4}
+.desk-intro .btn{font-size:16px;min-height:46px;white-space:nowrap;padding:12px 18px}
+.desk-tools{gap:12px;margin:30px 0 16px}
+.desk-tools input,.desk-tools select,.status{
+  font:inherit;font-size:15px;font-weight:720;line-height:1.4;
+  box-sizing:border-box;color:var(--ink);margin:0;
+  border:1px solid #aeccc5;border-radius:12px;padding:11px 14px;background:white;min-height:46px
+}
+.desk-tools input{width:240px;margin-left:auto;height:46px}
+.switch-view{background:#e5f1eb;padding:4px;border-radius:14px;gap:3px}
+.switch-view button{padding:10px 14px;border-radius:11px;font-weight:820;gap:8px;line-height:1.3}
+.switch-view [aria-pressed=true]{background:white;color:var(--deep);box-shadow:0 2px 5px #16454c19}
+#total,.day-count{display:inline-grid;place-items:center;min-width:23px;min-height:23px;padding:0 5px;background:var(--deep);color:white;border-radius:18px;font:800 14px Nunito,sans-serif}
+#desk-feedback{margin-bottom:14px;font-weight:800;color:var(--deep)}
+#desk-feedback:empty{display:none}
+#inbox{display:grid;grid-template-columns:minmax(0,35%) minmax(0,1fr);gap:18px;align-items:start}
+#message-list{max-height:min(58dvh,650px);overflow:auto;scrollbar-width:thin;padding:3px}
+.entry,.week-entry,#message,.day-column,#no-results{background:white;border-radius:19px;border:1px solid #d5e4dc}
+.entry,.week-entry{display:block;text-align:left;width:100%;margin-bottom:10px;padding:16px 17px;transition:background .18s,border-color .18s}
+.entry[aria-current=true]{border-color:var(--green);background:#e2f5ee;box-shadow:inset 0 0 0 1px var(--green)}
+.entry:hover,.week-entry:hover{border-color:var(--green)}
+.entry:focus-visible,.week-entry:focus-visible{outline-offset:-3px}
+.entry-head{gap:6px}
+.entry strong,.week-entry strong{font-size:17px;overflow-wrap:anywhere;line-height:1.26}
+.snippet,.entry-time,.stamp-time,.address,.span-time{display:block;line-height:1.4;color:var(--body)}
+.snippet{margin:7px 0 10px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry-time,.stamp-time,.span-time{font-size:14px;font-weight:760}
+.entry-time{color:var(--deep)}
+.flag{font-size:13px;font-weight:850;line-height:1.4;white-space:nowrap;display:inline-block;padding:4px 9px;border-radius:12px}
+.state-0{background:#ffedb4;color:#724308}
+.state-1{background:#e6f2ff;color:#145378}
+.state-2{background:#d8f4eb;color:#075d56}
+#message{padding:clamp(18px,2.5vw,32px)}
+#message:focus{outline:none}
+.subject{align-items:flex-start;margin:9px 0 22px;flex-wrap:wrap}
+.subject>div,.week-entry{min-width:0}
+.subject h3{font-size:clamp(26px,2.5vw,35px);overflow-wrap:anywhere;margin-bottom:4px}
+.address,.message-body{overflow-wrap:anywhere}
+.status{border:none;cursor:pointer;max-width:100%}
+.plan{display:grid;grid-template-columns:1fr 1fr;gap:15px 20px;background:var(--paper);border-radius:16px;padding:18px}
+.plan dt{font-size:14px;color:var(--body);margin-bottom:3px}
+.plan dd{font-size:16px;font-weight:850;line-height:1.35}
+#message h4{font-size:17px;margin:22px 0 6px}
+.message-body{white-space:pre-wrap;line-height:1.5}
+.entry-actions{gap:16px;margin-top:28px;border-top:1px solid #dfebe6;padding-top:13px;justify-content:flex-end}
+.remove{padding:8px 0;color:#9f3330;font-weight:790;font-size:15px}
+.remove:hover{text-decoration:underline}
+.remove.confirm{background:#a2332e;color:white;padding:8px 14px;border-radius:10px}
+#week{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+.day-column{background:#e6f2ed;border:none;padding:16px 12px}
+.day-column:nth-child(2){background:#ffefd1}
+.day-column:nth-child(3){background:#ffe6e0}
+.day-column:nth-child(4){background:#dfedfc}
+.day-column h3{display:flex;align-items:center;font-size:22px;margin:2px 2px 18px}
+.day-column>p{font-size:15px;margin-top:8px}
+.week-entry{border:none;padding:14px}
+.week-entry:hover{box-shadow:inset 0 0 0 2px var(--green)}
+.week-entry strong{display:block;margin:5px 0 10px}
+#no-results{padding:35px 12px;text-align:center}
+#no-results .spark{width:55px;margin:0 auto 12px}
+.desk-foot{display:flex;justify-content:end;padding-top:12px}
+.desk-foot button,.message-back{font-size:14px;min-height:40px}
+.message-back{display:none}
+@media(max-width:960px){
+  .desk-tools{flex-wrap:wrap}
+  .desk-tools input{flex:1;min-width:160px}
+  #week{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #inbox{grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:10px}
+  .entry-head{align-items:start;flex-direction:column}
+  .desk-intro{align-items:start;flex-wrap:wrap}
+}
+@media(max-width:760px){
+  #admin{width:100%;height:100dvh;max-height:100dvh;border-radius:0}
+  .desk-body{padding:22px 5%}
+  .desk-bar{padding:12px 5%}
+  .desk-bar .identity{font-size:19px}
+  .close-desk{font-size:14px;gap:4px}
+  .desk-intro .btn{font-size:14px;min-height:42px;padding:9px 14px}
+  .desk-intro h2{font-size:clamp(28px,7vw,36px)}
+  .desk-tools{margin-top:20px;gap:10px}
+  .switch-view{width:100%}
+  .switch-view button{flex:1;justify-content:center;font-size:15px;padding:10px 7px}
+  .desk-tools input{min-width:100px;font-size:16px}
+  .desk-tools select{flex:none;max-width:100%;font-size:14px;padding:10px 6px}
+  #inbox{display:block}
+  .entry-head{flex-direction:row;align-items:center}
+  #message-list{max-height:none}
+  #inbox.show-detail #message-list,#inbox:not(.show-detail) #message{display:none}
+  .message-back{display:inline-flex;margin-bottom:8px}
+  .plan{grid-template-columns:1fr 1fr;padding:13px;gap:14px}
+  .plan dd{font-size:15px}
+  #message{padding:15px}
+  .desk-intro p{font-size:15px}
+}
+@media(max-width:500px){
+  #week{grid-template-columns:1fr}
+  .week-entry{display:grid;grid-template-columns:1fr auto;gap:2px 6px}
+  .week-entry .flag{grid-column:2;grid-row:1 / 3;align-self:center}
+  .week-entry strong{margin:0}
+}
+@media(max-width:370px){
+  .desk-intro .heart{display:none}
+  .plan{grid-template-columns:1fr}
+  .switch-view .icon{display:none}
+  .desk-bar .identity{font-size:17px}
+  .week-total{gap:10px;padding:10px}
+  .week-total .house{width:40px}
+  .week-total output{font-size:16px}
+}
+
+/* The contact form uses the four puzzle colours to count days. */
+@media (prefers-reduced-motion:no-preference){
+  .week-total .selected,#thanks .house path{animation:fit .46s cubic-bezier(.2,.84,.3,1.35)}
+  #thanks .house .blue{animation-delay:.08s}
+  #thanks .house .red{animation-delay:.16s}
+  #thanks .house .roof{animation-delay:.24s}
+  .days input:checked+span{animation:tap-day .32s ease-out}
+  @keyframes tap-day{0%{transform:scale(.94)}55%{transform:translateY(-3px) rotate(-3deg)}}
+  body:not(.sky-still) .identity:hover .house{animation:wave-house .58s ease-in-out}
+  body:not(.sky-still) .scene .leaves{animation:leaf 5.5s ease-in-out infinite;transform-origin:22% 92%}
+  body:not(.sky-still) .hero-copy .heart{animation:seal-heart 5s ease-in-out infinite}
+  body:not(.sky-still) .scene .spark{animation:seal-spark 3.5s ease-in-out infinite}
+  @keyframes leaf{50%{transform:rotate(-7deg) translateY(-3px)}}
+  @keyframes wave-house{30%{transform:rotate(-12deg) translateY(-4px)}65%{transform:rotate(9deg)}}
+  #admin[open] .desk-body,.faq details[open] p,#thanks:not([hidden]){
+    animation:unfold .25s ease-out
+  }
+  @keyframes unfold{from{opacity:0;transform:translateY(8px)}}
+  .sparkle{
+    position:absolute;left:50%;top:50%;width:8%;aspect-ratio:1;
+    clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%);
+    pointer-events:none;opacity:0
+  }
+}
+.motion-paused :is(.week-total .selected,.days input:checked+span,#thanks,#thanks .house path,#admin[open] .desk-body,.faq details[open] p){animation:none}

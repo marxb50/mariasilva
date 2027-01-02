@@ -35,6 +35,22 @@
   }
   badge.addEventListener('click', () => {
     if (badge.disabled) return;
+    const colours = ['#ffba26','#08a262','#08afe3','#f76156'];
+    for (let i=0;i<12;i++){
+      const star = document.createElement('span');
+      star.className='sparkle';
+      star.setAttribute('aria-hidden','true');
+      star.style.backgroundColor=colours[i%colours.length];
+      badge.append(star);
+      const angle=i*30;
+      const duration=720+(i%3)*105;
+      const burst=star.animate([
+        {transform:'translate(-50%,-50%) rotate('+angle+'deg) translateY(-350%) scale(.3)',opacity:0},
+        {opacity:1,offset:.28},
+        {transform:'translate(-50%,-50%) rotate('+angle+'deg) translateY(-800%) scale(.7)',opacity:0}
+      ],{duration,easing:'ease-out'});
+      burst.onfinish=burst.oncancel=()=>star.remove();
+    }
     for (const part of pieces) {
       const slide = part.getAnimations().find(animation => animation.animationName === 'puzzle-fit');
       if (slide) slide.currentTime = 0;
@@ -101,7 +117,7 @@
     start=null;
   });
   $$('.policy').forEach(b=>b.onclick=()=>$('#privacy').showModal());
-  $$('dialog').forEach(d=>{
+  $$('dialog:not(#admin)').forEach(d=>{
     $('.dismiss',d).onclick=()=>d.close();
     d.addEventListener('click',e=>{
       const r=d.getBoundingClientRect();

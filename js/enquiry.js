@@ -1,68 +1,94 @@
 (() => {
   const $ = selector => document.querySelector(selector);
-  const form = $('#enquiry'), submit = $('#enquiry button[type="submit"]');
-  const error = $('#form-error'), thanks = $('#thanks'), draft = $('#draft');
-  const labels = form.dataset, caption = submit.querySelector('span');
-  const server = document.body.hasAttribute('data-inbox');
-  const mail = labels.email;
-  if(!server){
-    caption.textContent = labels.draft;
-    $('.static-note').hidden=false;
+  const form = $('#enquiry');
+  const fields = form.elements;
+  const days = [...form.querySelectorAll('[name="days"]')];
+  const thanks = $('#thanks');
+  const error = $('#form-error');
+  const {pt,weekly} = demo;
+  const pieces = ['green','yellow','blue','red'].map(colour=>$('.week-total .'+colour));
+  const picked = () => days.filter(day=>day.checked).map(day=>day.value);
+
+  // Use the site's language even when the device's native month picker uses another one.
+  for(let i=0;i<36;i++){
+    const value=demo.nextMonth(i);
+    fields.start.add(new Option(demo.monthLabel(value),value));
   }
-  async function copy(text, target, done) {
-    try {
-      await navigator.clipboard.writeText(text);
-      const before = target.textContent;
-      target.textContent=done;
-      setTimeout(()=>target.textContent=before,2100);
-    } catch {
-      const range = document.createRange();
-      const source = target=== $('#copied') ? $('address a') : $('#draft textarea');
-      if (source.select) source.select();
-      else {
-        range.selectNodeContents(source);
-        const selection = getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-      }
+
+  function refresh(){
+    error.textContent='';
+    const selection=picked();
+    const arrival=fields.arrival.value;
+    const departure=fields.departure.value;
+    const valid=arrival>='08:00' && departure<='17:30' && departure>arrival;
+    const timesError=pt?'Escolha um período entre 8h e 17h30, com a saída depois da entrada.':
+      'Choose a time between 8am and 5:30pm, with pick-up after drop-off.';
+    const daysError=pt?'Escolha os dias da semana':'Choose your days';
+    days[0].setCustomValidity(selection.length?'':daysError);
+    fields.departure.setCustomValidity(valid?'':timesError);
+    $('#hours').textContent=!selection.length ? daysError :
+      valid ? weekly({arrival,departure,days:selection}) : timesError;
+    days.forEach((day,index)=>pieces[index].classList.toggle('selected',day.checked));
+    $('.week-total .roof').classList.toggle('selected',selection.length>0);
+  }
+  $('#copy').addEventListener('click',async()=>{
+    const address=$('address a');
+    try{
+      await navigator.clipboard.writeText(address.textContent);
+      const copied=$('#copied');
+      copied.textContent=copied.dataset.message;
+      setTimeout(()=>copied.textContent='',2100);
+    }catch{
+      const range=document.createRange();
+      range.selectNodeContents(address);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
     }
-  }
-  $('#copy').onclick=()=>copy(mail,$('#copied'),$('#copied').dataset.message);
-  $('#draft button').onclick=e=>copy($('#draft textarea').value,e.currentTarget,e.currentTarget.dataset.done);
-  function openDraft(data){
-    const title = data.lang==='pt-BR'?'Consulta sobre vagas':'Childcare enquiry';
-    const info = [data.days.join(', '),data.start].filter(Boolean).join(' · ');
-    const body = [data.message,info,data.name,data.email].filter(Boolean).join('\n\n');
-    draft.hidden=false;
-    $('#draft textarea').value=body;
-    location.href='mailto:'+mail+'?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(body);
-  }
-  form.addEventListener('input',()=>{error.textContent='';draft.hidden=true});
-  form.addEventListener('submit',async e=>{
+  });
+  $('#fill-example').addEventListener('click',()=>{
+    fields.namedItem('name').value='Alex Morgan';
+    fields.email.value='alex@example.com';
+    fields.start.value=demo.nextMonth();
+    days.forEach(day=>day.checked=['Tue','Wed'].includes(day.value));
+    fields.arrival.value='08:30';
+    fields.departure.value='15:30';
+    fields.message.value=pt?'Precisamos de dois dias por semana. Podemos fazer uma visita na terça?':
+      'We’re looking for two days a week. Could we visit on Tuesday?';
+    refresh();
+  });
+  form.addEventListener('input',refresh);
+  form.addEventListener('change',refresh);
+  form.addEventListener('submit',e=>{
     e.preventDefault();
-    const fd = new FormData(form);
-    const data = {...Object.fromEntries(fd),days:fd.getAll('days')};
-    if(!data.name.trim()||!data.message.trim()||!/^\S+@[^@\s]+\.[^@\s]+$/.test(data.email)){
-      error.textContent=labels.invalid;
+    refresh();
+    if(!form.reportValidity())return;
+    const data=Object.fromEntries(new FormData(form));
+    data.name=data.name.trim();
+    data.message=data.message.trim();
+    data.days=picked();
+    if(!data.name || !data.message || !/^\S+@[^@\s]+\.[^@\s]+$/.test(data.email)){
+      error.textContent=form.dataset.invalid;
       return;
     }
-    if(!server){openDraft(data);return}
-    const normal=caption.textContent;
-    submit.disabled=true;caption.textContent=labels.sending;error.textContent='';
-    try{
-      const response=await fetch(form.action,{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify(data),signal:AbortSignal.timeout(10000)
-      });
-      if(response.status===201 && (await response.json()).saved===true){
-        form.reset(); form.hidden=true; thanks.hidden=false; thanks.focus();
-      }else{
-        error.textContent=response.status===429?labels.rate:response.status===400?labels.invalid:labels.error;
-      }
-    }catch{error.textContent=labels.error}
-    finally{submit.disabled=false;caption.textContent=normal}
+    data.id=crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint32Array(4)).join('-');
+    data.created=Date.now();
+    data.status=0;
+    try{demo.save(data)}
+    catch{error.textContent=demo.problem;return}
+    $('#thanks a').href='#admin/'+data.id;
+    form.reset();
+    refresh();
+    form.hidden=true;
+    thanks.hidden=false;
+    thanks.focus();
   });
-  $('#thanks button').onclick=()=>{
-    thanks.hidden=true;form.hidden=false;form.elements.name.focus();
-  };
+  function another(){
+    thanks.hidden=true;
+    form.hidden=false;
+    fields.namedItem('name').focus({preventScroll:true});
+  }
+  $('#thanks button').addEventListener('click',another);
+  $('#test-request').addEventListener('click',another);
+  refresh();
+  form.querySelector('[type="submit"]').disabled=false;
 })();

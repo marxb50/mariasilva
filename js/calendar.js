@@ -6,14 +6,13 @@ const calendarUI=(()=>{
   const days=pt?['Seg','Ter','Qua','Qui','Sex','Sáb','Dom']:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
   const available=n=>n+' '+(n===1?t('vaga','place'):t('vagas','places'));
   const label={free:t('Com vagas','Available'),wait:t('Lista de espera','Waiting list'),closed:t('Fechado','Closed')};
+  const publicLabel={free:t('Disponível','Available'),wait:t('Lista de espera','Waiting list'),closed:t('Fechado','Closed')};
   function create(root,admin,selected,pick){
     let current=month(firstOpen(dateOf()));
     function render(focus=''){
       const today=dateOf();
-      let lookup=null;
-      if(admin){
-        try{lookup=schedule()}catch{root.textContent=demo.problem;return}
-      }
+      let lookup;
+      try{lookup=schedule()}catch{root.textContent=demo.problem;return}
       const firstMonth=month(today), lastMonth=month(today,35);
       if(current<firstMonth)current=firstMonth;
       if(current>lastMonth)current=lastMonth;
@@ -27,9 +26,8 @@ const calendarUI=(()=>{
               return `<option value="${m}"${m===current?' selected':''}>${cap(demo.monthLabel(ym))}</option>`;
             }).join('')
           }</select>`;
-      const legend=admin
-        ? `<div class="legend">${Object.entries(label).map(([k,v])=>`<span class="${k}">${v}</span>`).join('')}</div>`
-        : '';
+      const legendLabels=admin?label:publicLabel;
+      const legend=`<div class="legend">${Object.entries(legendLabels).map(([k,v])=>`<span class="${k}">${v}</span>`).join('')}</div>`;
       root.innerHTML=`<div class="month-title">
         <button type="button" data-move="-1" aria-label="${t('Mês anterior','Previous month')}" ${current<=firstMonth?'disabled':''}>‹</button>
         ${monthControl}
@@ -38,21 +36,21 @@ const calendarUI=(()=>{
       const grid=root.querySelector('.dates');
       for(let i=0;i<dow(current);i++)grid.append(document.createElement('span'));
       for(const date of period(current,'month')){
+        const {slot,left}=lookup(date);
         const past=date<today;
         const off=dow(date)>3;
+        const type=past?'past':(!slot||off)?'closed':left?'free':'wait';
         const button=document.createElement('button');
         button.type='button';
+        button.className=type;
         button.dataset.date=date;
+        button.disabled=past||off||(!admin&&!slot);
         button.setAttribute('aria-pressed',String(Boolean(selected(date))));
         if(date===today)button.setAttribute('aria-current','date');
         button.textContent=String(Number(date.slice(-2)));
         if(admin){
-          const {slot,left}=lookup(date);
-          const type=past?'past':!slot?'closed':left?'free':'wait';
           const detail=past?t('Passou','Past'):left?available(left):label[type];
           const times=slot?slot.arrival+'–'+slot.departure:'';
-          button.className=type;
-          button.disabled=past||off;
           button.title=[format(date,{weekday:'long',day:'numeric',month:'long'}),detail,times].filter(Boolean).join(' · ');
           button.setAttribute('aria-label',button.title);
           const hint=document.createElement('small');
@@ -60,11 +58,8 @@ const calendarUI=(()=>{
           hint.setAttribute('aria-hidden','true');
           button.append(hint);
         }else{
-          // Public calendar never discloses vacancy counts or remaining places.
-          const type=past?'past':off?'closed':'pickable';
-          const detail=past?t('Passou','Past'):off?label.closed:'';
-          button.className=type;
-          button.disabled=past||off;
+          // Public calendar shows status colours synced with Admin, never vacancy or occupancy counts.
+          const detail=past?t('Passou','Past'):publicLabel[type];
           button.title=[format(date,{weekday:'long',day:'numeric',month:'long'}),detail].filter(Boolean).join(' · ');
           button.setAttribute('aria-label',button.title);
         }
@@ -179,7 +174,7 @@ const calendarUI=(()=>{
       refresh();
       window.dispatchEvent(new Event('availabilitychange'));
       feedback.textContent=(list.length>1?t('Quatro datas salvas.','Four dates saved.'):t('Dia salvo.','Day saved.'))+
-        t(' Vagas atualizadas no Admin.',' Admin availability updated.');
+        t(' Calendário das famílias atualizado.',' Family calendar updated.');
     }catch{feedback.textContent=demo.problem}
   });
   function refresh(){

@@ -22,7 +22,20 @@
 .sections button[aria-pressed=true],.family-tabs button[aria-pressed=true],.presets button[aria-pressed=true]{color:white;background:var(--deep)}
 #total,#idea-count{min-width:21px;height:21px;display:grid;place-items:center;border-radius:28px;background:#ffdf76;color:var(--ink);font:900 13px Nunito,sans-serif;padding:0 5px}
 .sections button[aria-pressed=true] .icon{color:#ffdf76}
-#family,#booking,#family form,#family form>div,.management>*,.paper input,.management label,.sheet,.contact .split>*{min-width:0}
+#family,#booking,#family form,#family form>div,.booking-grid>*,.contact-layout>*,.contact-head>*,.management>*,.paper input,.management label,.sheet,.contact .split>*{min-width:0}
+.contact-layout{display:grid;gap:24px}
+.contact-head{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:24px 32px;align-items:end}
+.contact-head h2{max-width:none;margin-bottom:10px}
+.contact-info{margin-top:0;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px 20px;font-size:15px}
+.contact-info #copied{grid-column:1/-1}
+.contact-layout #family{padding:clamp(20px,2.6vw,34px)}
+.booking-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:24px;align-items:start}
+.booking-calendar{position:sticky;top:calc(var(--header) + 20px)}
+.booking-details{display:grid;gap:18px;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2vw,24px)}
+.step-title{font:720 clamp(19px,1.8vw,23px)/1.2 var(--display);letter-spacing:-.03em;margin:0;color:var(--ink)}
+.empty-dates{margin:0;padding:14px 16px;border-radius:14px;border:1px dashed #a8cbc3;background:white;color:var(--body)}
+.empty-dates[hidden]{display:none}
+#suggest-form,#thanks{max-width:640px}
 #family .help,#admin .help,.response,.legend,.key,#family .demo-note,#family .demo-note p{
   font-size:14px;line-height:1.45
 }
@@ -33,13 +46,15 @@
 #family .demo-note p{display:inline;margin-right:6px}
 #dates-picked:empty,.response:empty{display:none}
 #dates-picked{display:grid;gap:14px}
-#dates-picked fieldset{padding:12px 14px 14px;border:1px solid #c4dcd7;border-radius:14px;background:#fafdfb}
+#dates-picked fieldset{padding:12px 14px 14px;border:1px solid #c4dcd7;border-radius:14px;background:white}
 #dates-picked legend{padding:0 6px;font-size:15px}
 #dates-picked legend::first-letter{text-transform:uppercase}
 #matches:empty{display:none}
 #matches a{display:block;font-size:14px;overflow-wrap:anywhere}
 #dates-picked .link{font-size:14px}
 #dates-picked .chosen{color:var(--deep);margin-bottom:10px;font-size:14px;gap:8px;flex-wrap:wrap}
+.chosen-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wait-pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:12px;background:#ffefc4;color:#73430b;font-size:12px;font-weight:850}
 #dates-picked .session-summary{font-weight:780}
 #dates-picked .session-summary.invalid{color:#ab2221}
 #dates-picked .times{margin-top:12px}
@@ -48,16 +63,8 @@
 .response{font-weight:850;color:var(--deep)}
 #family .times,.management .times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 #family .times input,.management .times input{width:100%;padding-inline:7px}
-@media(min-width:1031px){
-  .contact .split{align-items:start}
-  .contact .split>div:first-child{position:sticky;top:calc(var(--header) + 36px)}
-}
-@media(max-width:1030px){
-  .contact .split #family{grid-row:1}
-  .contact .split>div:first-child{grid-row:2}
-}
 .month-grid{--free:#dcf4e9;--wait:#ffefc4;--closed:#f1f3f4;margin-top:12px}
-#family-calendar{margin-top:8px;padding:14px;background:#fafdfb;border:1px solid #d5e6e0;border-radius:16px}
+#family-calendar{margin-top:12px;padding:18px;background:white;border:1px solid var(--line);border-radius:20px}
 #manage-calendar{margin-top:0;padding:18px;background:white;border-radius:20px;border:1px solid var(--line)}
 .month-title{margin-bottom:14px}
 .month-title strong{font:720 clamp(21px,2vw,27px)/1.2 var(--display);letter-spacing:-.04em}
@@ -186,7 +193,12 @@ form.sheet{gap:15px}
 @media(max-width:900px){
   .sections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   .sections button .icon{display:block}
-  .management,.plots{grid-template-columns:1fr}
+  .management,.plots,.booking-grid{grid-template-columns:1fr}
+  .booking-calendar{position:static}
+  .contact-head{display:contents}
+  .contact-head>div{order:1}
+  .contact-layout #family{order:2}
+  .contact-info{order:3;grid-template-columns:1fr}
   #admin .desk-intro{gap:12px}
   .dates button{min-height:44px}
   #export-csv{margin-left:0}
@@ -219,7 +231,8 @@ form.sheet{gap:15px}
   #family .times input,.management .times input{font-size:16px}
   #family .demo-note p,#family .demo-note .link{font-size:14px}
   #family .demo-note{padding:10px 12px}
-  .contact .split #family{padding:20px 14px}
+  .contact-layout #family{padding:18px 14px}
+  .booking-details{padding:14px 12px;border-radius:16px}
   #family .week-total{gap:10px;padding:12px}
   #family .week-total output{font-size:16px}
   #dates-picked fieldset{padding:10px}

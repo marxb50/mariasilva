@@ -5,6 +5,7 @@
   const thanks = $('#thanks');
   const error = $('#form-error');
   const pickedBox = $('#dates-picked');
+  const emptyPrompt = $('#dates-empty');
   const {pt} = demo;
   const suggest=$('#suggest-form');
   const t=(br,en)=>pt?br:en;
@@ -66,7 +67,7 @@
     summary.classList.toggle('invalid',!valid);
   }
 
-  function buildCard(item){
+  function buildCard(item,waiting){
     const set=document.createElement('fieldset');
     set.dataset.date=item.date;
     const labelText=longDate(item.date);
@@ -75,8 +76,17 @@
 
     const top=document.createElement('div');
     top.className='chosen';
+    const meta=document.createElement('div');
+    meta.className='chosen-meta';
     const summary=document.createElement('span');
     summary.className='session-summary';
+    meta.append(summary);
+    if(waiting){
+      const pill=document.createElement('span');
+      pill.className='wait-pill';
+      pill.textContent=t('Lista de espera','Waiting list');
+      meta.append(pill);
+    }
     const remove=document.createElement('button');
     remove.type='button';
     remove.className='link remove-date';
@@ -88,7 +98,7 @@
       paintPicked();
       refreshSummary();
     });
-    top.append(summary,remove);
+    top.append(meta,remove);
 
     const toggle=document.createElement('div');
     toggle.className='presets rate-choice';
@@ -153,7 +163,14 @@
   }
 
   function paintPicked(){
-    pickedBox.replaceChildren(...sorted().map(buildCard));
+    const entries=sorted();
+    let lookup=null;
+    try{lookup=diary.schedule()}catch{}
+    emptyPrompt.hidden=entries.length>0;
+    pickedBox.replaceChildren(...entries.map(item=>{
+      const waiting=lookup?!lookup(item.date).left:false;
+      return buildCard(item,waiting);
+    }));
   }
 
   function refreshSummary(){
@@ -181,15 +198,16 @@
 
   function syncCalendar(){
     const today=diary.dateOf();
-    let removed=false;
+    let lookup=null;
+    try{lookup=diary.schedule()}catch{}
     for(const date of [...chosen.keys()]){
-      if(date<today||!diary.dayName(date)){
+      const closed=lookup?!lookup(date).slot:false;
+      if(date<today||!diary.dayName(date)||closed){
         chosen.delete(date);
-        removed=true;
       }
     }
     familyCalendar.render();
-    if(removed)paintPicked();
+    paintPicked();
     refreshSummary();
   }
 
@@ -210,8 +228,25 @@
   $('#fill-example').addEventListener('click',()=>{
     fields.namedItem('name').value='Alex Morgan';
     fields.email.value='alex@example.com';
-    const d1=diary.firstOpen(diary.shift(diary.dateOf(),7));
-    const d2=diary.firstOpen(diary.shift(d1,2));
+    let lookup=null;
+    try{lookup=diary.schedule()}catch{}
+    const candidates=[];
+    const base=diary.shift(diary.dateOf(),7);
+    for(let i=0;i<60&&candidates.length<2;i++){
+      const d=diary.shift(base,i);
+      if(!diary.dayName(d))continue;
+      if(candidates.length&&d<=diary.shift(candidates[0],1))continue;
+      const state=lookup?lookup(d):{slot:{},left:1};
+      if(state.slot&&state.left)candidates.push(d);
+    }
+    if(candidates.length<2){
+      for(let i=0;i<60&&candidates.length<2;i++){
+        const d=diary.shift(base,i);
+        if(!diary.dayName(d)||candidates.includes(d))continue;
+        if(!lookup||lookup(d).slot)candidates.push(d);
+      }
+    }
+    const [d1,d2]=candidates.length>=2?candidates:[diary.firstOpen(base),diary.firstOpen(diary.shift(diary.firstOpen(base),2))];
     chosen.clear();
     chosen.set(d1,{date:d1,mode:'daily',arrival:'08:00',departure:'17:30',lastHourly:{arrival:'08:00',departure:'13:00'}});
     chosen.set(d2,{date:d2,mode:'hourly',arrival:'08:30',departure:'13:30',lastHourly:{arrival:'08:30',departure:'13:30'}});
@@ -294,7 +329,9 @@
     another();
     const date=calendarUI.current();
     if(date&&date>=diary.dateOf()&&diary.dayName(date)){
-      if(!chosen.has(date)){
+      let open=true;
+      try{open=Boolean(diary.schedule()(date).slot)}catch{}
+      if(open&&!chosen.has(date)){
         chosen.set(date,{date,mode:'daily',arrival:'08:00',departure:'17:30',lastHourly:{arrival:'08:00',departure:'13:00'}});
       }
       familyCalendar.go(date);

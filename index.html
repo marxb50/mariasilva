@@ -24,12 +24,14 @@
   <link rel="stylesheet" href="css/sky.css">
   <link rel="stylesheet" href="css/demo.css">
   <link rel="stylesheet" href="css/diary.css">
+  <link rel="stylesheet" href="css/register.css">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"ChildCare","name":"Maria Silva Childminding","email":"mariasilvachildminding@gmail.com","address":{"@type":"PostalAddress","addressLocality":"London","postalCode":"SE23 1BB","addressCountry":"GB"},"areaServed":["Forest Hill","Honor Oak"],"sameAs":["https://www.facebook.com/p/Maria-Silva-Childminding-100064073611981/","https://www.childcare.co.uk/profile/2207611"],"openingHours":"Mo-Th 08:00-17:30"}</script>
   <script defer src="js/site.js"></script>
   <script defer src="js/demo.js"></script>
   <script defer src="js/diary.js"></script>
   <script defer src="js/calendar.js"></script>
   <script defer src="js/reports.js"></script>
+  <script defer src="js/register.js"></script>
   <script defer src="js/admin.js"></script>
   <script defer src="js/enquiry.js"></script>
   <script defer src="js/sky.js"></script>
@@ -220,12 +222,22 @@
           <div class="demo-note"><p>For this demo, use made-up details only. <button class="policy link" type="button">Privacy notice</button></p>
             <button id="fill-example" class="link" type="button">Fill in an example</button>
           </div>
-          <div>
-            <h3>Choose your dates</h3>
-            <p class="help">The circle shows how many places are left. Choose dates to set your times in London.</p>
-            <div id="family-calendar" class="month-grid"></div>
+          <div class="pair">
+            <label>Your name<input type="text" required name="name" maxlength="80" pattern=".*\S.*"></label>
+            <label>Email address<input type="email" required name="email" maxlength="160"></label>
           </div>
-          <div id="dates-picked"></div>
+          <div class="pair">
+            <fieldset><legend>Preferred days</legend>
+              <div class="days"><label><input type="checkbox" name="days" value="Mon"><span>Mon</span></label><label><input type="checkbox" name="days" value="Tue"><span>Tue</span></label><label><input type="checkbox" name="days" value="Wed"><span>Wed</span></label><label><input type="checkbox" name="days" value="Thu"><span>Thu</span></label></div>
+            </fieldset>
+            <label>Ideal start month <small>(optional)</small>
+              <select name="start"><option value="">Flexible</option></select>
+            </label>
+          </div>
+          <div class="pair times">
+    <label>Drop-off<input type="time" required min="08:00" max="17:29" value="08:00" name="arrival"></label>
+    <label>Pick-up<input type="time" required min="08:01" max="17:30" value="17:30" name="departure"></label>
+  </div>
           <div class="week-total"><svg aria-hidden="true" class="house" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 98" fill="none">
   <path class="piece green" fill="#08a262" d="M15 63V37Q15 28 24 28H50V41C57 36 62 42 59 48Q56 53 50 50V63H37Q41 54 33 54Q25 54 28 63Z"/>
   <path class="piece yellow" fill="#ffcf34" d="M50 28H76Q85 28 85 37V63H72Q75 71 67 72Q59 72 63 63H50V50Q56 53 59 48C62 42 57 36 50 41Z"/>
@@ -234,13 +246,9 @@
   <path class="roof" d="M4.8 34L50 5L95.2 34" stroke="#ea3646" stroke-linecap="round" stroke-linejoin="round" stroke-width="8.5"/>
 </svg>
 <div><output id="hours" aria-live="polite"></output>
-            <div id="by-week"></div>
-            <small>Demo estimate · £9.50 per hour or £90 for the full day</small>
+            <small>8am to 5:30pm, London time</small>
+            <small id="week-hint"></small>
           </div></div>
-          <div class="pair">
-            <label>Your name<input type="text" required name="name" maxlength="80" pattern=".*\S.*"></label>
-            <label>Email address<input type="email" required name="email" maxlength="160"></label>
-          </div>
           <label>Message<textarea name="message" rows="3" required maxlength="1500"></textarea></label>
           <p id="form-error" role="alert"></p>
           <button type="submit" class="btn" disabled><span>Save test enquiry</span> <svg class="icon i-arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
@@ -302,13 +310,18 @@
         <div><h2 id="desk-title"><span id="active-title">Family enquiries</span><svg aria-hidden="true" class="sketch heart" viewBox="0 0 73 67" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M28 57C21 43 -3 25 10 13C18 5 27 16 31 29C35 9 50 -1 60 8C73 20 50 45 28 57Z" stroke="#f76156" stroke-width="5.8"/></svg></h2>
           <p>Demo with examples and test enquiries saved in this browser.</p>
         </div>
-        <a class="btn" id="test-request" href="#contact"><svg class="icon i-plus" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg>Try the form</a>
+        <div class="desk-actions">
+          <button class="btn" type="button" id="new-enrolment"><svg class="icon i-plus" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg>New enrolment</button>
+          <a class="link" id="test-request" href="#contact">Try the form</a></div>
       </div>
       <div class="sections" role="group" aria-label="Maria’s dashboard">
         <button type="button" data-view="inbox" aria-pressed="true">
           <svg class="icon i-mail" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4.5" width="20" height="15" rx="3.5"/><path d="m3 6 7.5 6a2.4 2.4 0 0 0 3 0L21 6"/></svg>
           Inbox
-          <span id="total"></span></button><button type="button" data-view="calendar" aria-pressed="false">
+          <span id="total"></span></button><button type="button" data-view="enrolments" aria-pressed="false">
+          <svg class="icon i-register" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="17" height="17" rx="3"/><path d="M8 2v4m8-4v4m-7 7 2 2 5-5"/></svg>
+          Enrolments
+          </button><button type="button" data-view="calendar" aria-pressed="false">
           <svg class="icon i-calendar" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
           Availability
           </button><button type="button" data-view="week" aria-pressed="false">
@@ -325,6 +338,96 @@
           Suggestions
           <span id="idea-count" hidden></span></button>
       </div>
+      <section id="enrolments" hidden>
+    <div class="register-top">
+      <div class="presets" role="group" aria-label="Organise enrolments">
+        <button type="button" data-register="list" aria-pressed="true">Records</button>
+        <button type="button" data-register="roll" aria-pressed="false">Attendance & payments</button>
+      </div>
+      <div id="record-filters">
+        <input id="find-record" type="search" aria-label="Search enrolments" placeholder="Search enrolments">
+        <select id="record-filter" aria-label="Filter enrolments"><option value="">All statuses</option><option value="active">Active</option><option value="waiting">Waiting list</option><option value="paused">Paused</option><option value="ended">Ended</option></select>
+      </div>
+      <div class="date-control" id="roll-controls" hidden>
+        <button type="button" id="previous-day" aria-label="Previous day">‹</button>
+        <input type="date" id="roll-date" aria-label="Attendance date">
+        <button type="button" id="next-day" aria-label="Next day">›</button>
+        <button type="button" id="roll-today" class="link">Today</button>
+      </div>
+    </div>
+    <p class="response" role="status" id="record-feedback"></p>
+    <div id="register-summary"></div>
+    <div id="records"></div>
+    <div id="register-empty" class="sheet" hidden><svg aria-hidden="true" class="house" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 98" fill="none">
+  <path class="piece green" fill="#08a262" d="M15 63V37Q15 28 24 28H50V41C57 36 62 42 59 48Q56 53 50 50V63H37Q41 54 33 54Q25 54 28 63Z"/>
+  <path class="piece yellow" fill="#ffcf34" d="M50 28H76Q85 28 85 37V63H72Q75 71 67 72Q59 72 63 63H50V50Q56 53 59 48C62 42 57 36 50 41Z"/>
+  <path class="piece blue" fill="#08afe3" d="M15 63H28Q25 54 33 54Q41 54 37 63H50V76C43 72 38 78 41 83Q44 88 50 85V97H24Q15 97 15 88Z"/>
+  <path class="piece red" fill="#ea3646" d="M50 63H63Q59 72 67 72Q75 71 72 63H85V88Q85 97 76 97H50V85Q44 88 41 83C38 78 43 72 50 76Z"/>
+  <path class="roof" d="M4.8 34L50 5L95.2 34" stroke="#ea3646" stroke-linecap="round" stroke-linejoin="round" stroke-width="8.5"/>
+</svg>
+
+      <h3>Enrolling a family directly?</h3>
+      <p>Add the family and their hours, then track attendance and payments. To use a website enquiry, choose Enrol in your inbox.</p>
+      <button class="btn" type="button" id="first-enrolment"><svg class="icon i-plus" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg>Add a family</button>
+    </div>
+  </section>
+  <dialog id="record-editor" aria-labelledby="record-heading">
+    <form id="record-form" autocomplete="off" method="dialog">
+      <div class="record-bar">
+        <h3 id="record-heading"></h3>
+        <button type="button" class="dismiss" aria-label="Close form"><svg class="icon i-close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+      </div>
+      <div class="record-content">
+        <div class="demo-note">Public demo. Use made-up details only.
+          <button class="link" type="button" id="record-example">Use sample details</button>
+        </div>
+        <fieldset><legend>Family</legend>
+          <div class="pair">
+            <label>Name or reference<input name="alias" required maxlength="80" autofocus></label>
+            <label>Parent or carer<input name="contact" maxlength="80"></label>
+            <label>Phone<input type="tel" name="phone" maxlength="40"></label>
+            <label>Email<input type="email" name="email" maxlength="160"></label>
+            <label>Source<select name="source"><option value="direct">In person</option><option value="phone">Phone</option><option value="whatsapp">WhatsApp</option><option value="website">Website</option><option value="referral">Referral</option><option value="other">Other</option></select></label>
+            <label>Enrolment status<select name="state"><option value="active">Active</option><option value="waiting">Waiting list</option><option value="paused">Paused</option><option value="ended">Ended</option></select></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Days and times</legend>
+          <div class="presets" id="rhythm">
+            <button type="button" data-mode="weekly" aria-pressed="true">Weekly</button>
+            <button type="button" data-mode="fixed" aria-pressed="false">Individual dates</button>
+          </div>
+          <div id="weekly-slots">
+            <div class="pair">
+              <label>Start date<input type="date" name="from" required></label>
+              <label>End date <small>(optional)</small><input type="date" name="until"></label>
+            </div>
+            <div class="days"><label><input type="checkbox" name="day" value="Mon"><span>Mon</span></label><label><input type="checkbox" name="day" value="Tue"><span>Tue</span></label><label><input type="checkbox" name="day" value="Wed"><span>Wed</span></label><label><input type="checkbox" name="day" value="Thu"><span>Thu</span></label></div>
+          </div>
+          <div id="time-lines"></div>
+          <button type="button" class="link" id="add-date" hidden><svg class="icon i-plus" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg>Add a date</button>
+          <p class="help">Monday to Thursday, 8am to 5:30pm London time.</p>
+        </fieldset>
+        <fieldset><legend>Agreed rates</legend>
+          <div class="pair">
+            <label>Hourly fee (£)<input name="hourly" type="number" min="0" max="10000" step="0.01" value="9.50" required></label>
+            <label>Full day (£)<input name="daily" type="number" min="0" max="10000" step="0.01" value="90" required></label>
+          </div>
+          <output id="record-price"></output>
+        </fieldset>
+        <label>Notes<textarea name="notes" maxlength="1800" rows="3"></textarea></label>
+        <label id="past-option" class="tick"><input type="checkbox" name="applyPast">Apply changes to previous days as well. This recalculates past reports.</label>
+        <div id="record-warning" hidden>
+          <p class="help"></p>
+          <label class="tick"><input type="checkbox" name="override">Record this anyway and keep published capacity unchanged.</label>
+        </div>
+        <p id="record-error" role="alert"></p>
+      </div>
+      <div class="record-actions">
+        <button type="button" class="link" id="cancel-record">Cancel</button>
+        <button type="submit" class="btn">Save enrolment</button>
+      </div>
+    </form>
+  </dialog>
       <section id="availability" hidden>
     <div class="management">
       <div>
@@ -417,8 +520,9 @@
         <article id="message" tabindex="-1"></article>
       </div>
       <div id="planner" hidden>
-        <p>Times requested by families, in London time. Places are subject to confirmation.</p>
-        <div id="week"></div>
+        <p>Enrolments are shown for the chosen week. Undated enquiries show the family’s usual preferences.</p>
+        <div class="date-control week-nav"><button type="button" id="week-prev" aria-label="Previous week">‹</button><input type="date" id="week-of" aria-label="Week starting"><button type="button" id="week-next" aria-label="Next week">›</button><button type="button" id="this-week" class="link">Today</button></div>
+      <div id="week"></div>
       </div>
       <div id="no-results" hidden><svg aria-hidden="true" class="sketch spark" viewBox="0 0 65 62" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m21 4 5 16 14 4-14 5-5 16-4-16-14-5 14-4ZM49 33l3 10 10 3-10 3-3 10-3-10-9-3 9-3Z" fill="#ffca3a" stroke="#ffbf30" stroke-width="3"/></svg><h3>No matching enquiries</h3></div>
       <div class="desk-foot"><button type="button" class="link" id="samples">Restore sample enquiries</button></div>

@@ -7,8 +7,8 @@ const reports=(()=>{
   const estimate=$('#estimate'),fields=estimate.elements;
   let mode='week',snapshot;
   ref.value=dateOf();
-  const cols=pt?['Data','Consultas','Sugestões','Vagas totais','Confirmadas','Livres','Minutos','Estimativa (GBP)']:
-    ['Date','Enquiries','Suggestions','Total places','Confirmed','Available','Minutes','Estimate (GBP)'];
+  const cols=pt?['Data','Consultas','Sugestões','Vagas totais','Confirmadas','Livres','Minutos','Estimativa (GBP)','Presenças','Faltas','Recebido (GBP)','Acima da capacidade']:
+    ['Date','Enquiries','Suggestions','Total places','Confirmed','Available','Minutes','Estimate (GBP)','Present','Absent','Paid (GBP)','Over capacity'];
   const stat=(label,value)=>`<div><dt>${label}</dt><dd>${value}</dd></div>`;
   function quote(){
     const result=$('#quote');
@@ -32,13 +32,13 @@ const reports=(()=>{
   estimate.addEventListener('reset',()=>queueMicrotask(quote));
   quote();
   function bars(rows){
-    const max=Math.max(1,...rows.map(r=>r.capacity));
+    const max=Math.max(1,...rows.map(r=>Math.max(r.capacity,r.booked)));
     const groups=rows.map((r,i)=>{
       const label=format(r.date,{day:'numeric',month:'short'});
       const caption=rows.length>7?(i%5===0?i+1:''):format(r.date,{weekday:'short'});
       const info=label+' · '+t('Confirmadas','Confirmed')+' '+r.booked+' · '+t('Livres','Free')+' '+r.free;
       return `<button type="button" class="bar" data-date="${r.date}" title="${info}" aria-label="${info}">
-        <span class="tower"><b>${r.capacity||''}</b>
+        <span class="tower"><b>${r.extra?'+'+r.extra:r.capacity||''}</b>
           <i class="unfilled" data-size="${100*r.free/max}"></i>
           <i class="taken" data-size="${100*r.booked/max}"></i>
         </span><small>${caption}</small></button>`;
@@ -88,6 +88,10 @@ const reports=(()=>{
       ${stat(t('Ocupação','Occupancy'),share)}
       ${stat(t('Horas confirmadas','Confirmed hours'),hours(count('minutes')))}
       ${stat(t('Valor estimado','Estimated fees'),gbp(count('fees')))}</dl>
+      <dl class="checkins">${stat(t('Presenças','Present'),count('present'))}
+        ${stat(t('Faltas','Absent'),count('absent'))}
+        ${stat(t('Recebido','Paid'),gbp(count('paid')))}
+        ${count('extra')?stat(t('Acima da capacidade','Over capacity'),count('extra')):''}</dl>
       <div class="plots">
         <section class="sheet"><h4>${t('Vagas por dia','Places by day')}</h4>
         <p>${booked} ${t('de','of')} ${capacity} ${t('vagas ocupadas','places booked')}</p>
@@ -124,7 +128,7 @@ const reports=(()=>{
   $('#print-report').onclick=()=>window.print();
   $('#export-csv').onclick=()=>{
     const rows=snapshot.rows;
-    const records=[cols,...rows.map(r=>[r.date,r.enquiries.length,r.suggestions,r.capacity,r.booked,r.free,r.minutes,(r.fees/100).toFixed(2)])];
+    const records=[cols,...rows.map(r=>[r.date,r.enquiries.length,r.suggestions,r.capacity,r.booked,r.free,r.minutes,(r.fees/100).toFixed(2),r.present,r.absent,(r.paid/100).toFixed(2),r.extra])];
     const csv='\uFEFF'+records.map(row=>row.join(',')).join('\r\n');
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));

@@ -1,0 +1,148 @@
+/* One family record feeds the weekly plan, register and payments. */
+.desk-actions,.register-top,#record-filters,.record-bar,.record-actions,.record-who,.record-buttons,.checkins,.checkins div{
+  display:flex;align-items:center;gap:12px
+}
+.desk-actions{flex-direction:row-reverse;gap:20px}
+.desk-actions .link,.register-top .link{font-size:14px;white-space:nowrap}
+#admin .sections button{padding-inline:8px;font-size:14px}
+#admin .sections button:first-child{flex:1.3}
+#admin .sections button:nth-child(4){flex:.83}
+#message .convert{min-height:40px;padding:9px 20px;font-size:15px;margin:4px 0 14px}
+#week-hint{max-width:44ch;color:var(--deep);font-weight:700;margin-top:8px}
+#week-hint:empty{display:none}
+.week-nav{margin:12px 0}
+#planner>p{max-width:unset;font-size:15px}
+#week .day-column h3{font-size:20px;gap:4px}
+.week-entry.registered{border:1px solid #96cabb}
+#matches button{display:block;text-align:left;overflow-wrap:anywhere;margin-block:7px}
+#record-feedback:empty{display:none}
+.register-top,.record-bar{justify-content:space-between}
+.register-top,#record-filters,.record-buttons,.record-who,.desk-actions{flex-wrap:wrap}
+#record-filters{flex:1;justify-content:flex-end}
+.register-top .presets button{white-space:nowrap}
+#record-filters input,#record-filters select,.roll-row select{height:44px;min-height:44px;margin:0;background:white;color:var(--ink);font:inherit;font-size:15px;border-radius:12px;border:1px solid #a9c5bf;padding:7px 12px}
+#record-filters input{max-width:260px;min-width:110px;flex:1}
+#register-summary{font-size:16px;font-weight:850;color:var(--deep);margin:18px 0 10px}
+#record-feedback:not(:empty){margin:14px 0}
+#enrolments{scroll-margin-top:24px}
+#register-empty{display:grid;justify-items:center;gap:15px;margin-top:24px;text-align:center;padding-block:34px}
+#register-empty .house{width:68px}
+#admin #register-empty .btn{justify-self:center}
+#register-empty p{max-width:52ch}
+.record-row{display:grid;align-items:center;gap:18px;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) auto;padding:18px 22px;border:1px solid var(--line);border-radius:17px;background:white;margin-bottom:12px}
+.record-row h4{margin:0;font:725 21px/1.2 var(--display);letter-spacing:-.025em;overflow-wrap:anywhere}
+.record-who{gap:8px}
+.reg-tag{display:inline-flex;align-items:center;font-size:13px;font-weight:850;padding:3px 10px;border-radius:14px;background:var(--mint);color:var(--deep)}
+.reg-tag.waiting{background:#fff0bd;color:#805400}
+.reg-tag.paused{background:#e6f2ff;color:#175176}
+.reg-tag.ended{background:#edf0f1;color:#44515e}
+.record-row details{margin-top:6px}
+.record-row details p{overflow-wrap:anywhere}
+.record-row summary,.record-plan .link{color:var(--green);font-size:14px;text-decoration:underline;font-weight:820;text-underline-offset:3px}
+.record-plan .link{display:flex;margin-top:6px}
+.record-row p,.record-plan span{font-size:14px}
+.record-plan span{display:inline-block;white-space:nowrap;font-weight:800;margin:1px 14px 1px 0}
+.record-buttons{gap:14px;justify-content:flex-end;max-width:220px}
+.record-buttons .subtle{border-color:var(--green);color:var(--deep);min-width:82px}
+#roll-controls{flex-wrap:wrap}
+.roll-row{grid-template-columns:1fr auto auto;gap:24px}
+.roll-row .tick{cursor:pointer}
+.no-records{padding-block:25px}
+#record-editor{
+  padding:0;border-radius:22px;width:min(94vw,720px);max-height:94dvh;
+  background:var(--paper);scroll-padding:88px 0 110px;scrollbar-width:thin;box-shadow:0 15px 65px #12243544
+}
+#record-editor::backdrop{background:#102c4385}
+#record-form{display:block;font-size:16px}
+.record-bar,.record-actions{position:sticky;background:var(--paper);padding:14px 28px;z-index:2}
+.record-bar{top:0;border-bottom:1px solid var(--line)}
+.record-bar h3{font-size:30px}
+#record-editor .dismiss{position:static;flex:none}
+.record-actions{bottom:0;border-top:1px solid var(--line);justify-content:flex-end;gap:20px}
+.record-actions .btn{font-size:16px;min-height:46px}
+.record-content{padding:18px 28px 24px;display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+#record-editor .demo-note,#record-example{font-size:14px}
+#record-example{margin-left:5px}
+#record-editor legend{font:740 22px/1.2 var(--display);letter-spacing:-.03em;padding-bottom:13px}
+#record-editor .pair{gap:14px}
+#record-editor label{min-width:0;font-size:15px}
+#record-editor input:not([type=checkbox]),#record-editor textarea,#record-editor select{font-size:16px;min-width:0;width:100%;color:var(--ink)}
+#record-editor input:is([type=date],[type=time]){appearance:none}
+#rhythm,#weekly-slots .pair{margin-bottom:12px}
+.time-line{display:grid;grid-template-columns:1fr 1.2fr 1.2fr;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.time-line.individual{grid-template-columns:1.5fr 1fr 1fr auto}
+.time-line label{font-size:14px}
+.time-line strong,.time-line .remove{margin-top:24px}
+#time-lines{margin-top:8px}
+#add-date{margin-top:12px;font-size:15px}
+#record-price{display:block;background:var(--mint);padding:12px 16px;color:var(--deep);font-weight:900;margin-top:12px;border-radius:12px}
+#record-warning{padding:12px 16px;background:#fff0cb;border-radius:12px}
+#record-warning p{margin:0 0 10px}
+#record-error{color:#a53125;font-size:15px;font-weight:800}
+#record-error:empty{display:none}
+.checkins{margin-bottom:18px;gap:16px 30px;flex-wrap:wrap}
+.checkins div{gap:8px}
+.checkins dt{font-size:15px}
+.checkins dd{color:var(--deep);font-size:18px;font-weight:900}
+@media(max-width:1140px){
+  #admin .sections button{padding-inline:5px;gap:5px}
+  #admin .sections .icon{display:none}
+  .record-row{gap:14px}
+}
+@media(max-width:960px){
+  #admin .sections{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #admin .sections button:last-child{grid-column:span 2}
+  .register-top{align-items:stretch}
+  #record-filters{justify-content:flex-start;min-width:260px}
+  #record-filters input{max-width:none}
+  .desk-actions{flex-direction:row;gap:12px}
+}
+@media(max-width:760px){
+  .record-row:not(.roll-row){grid-template-columns:1fr;padding:16px;gap:10px}
+  .record-buttons{justify-content:flex-start;max-width:none}
+  .record-bar,.record-actions{padding:12px 16px}
+  .record-content{padding:14px 16px 18px}
+  .record-bar h3{font-size:26px}
+  .record-actions .btn,.record-actions .link{font-size:15px}
+  .record-actions .btn{padding:10px 15px}
+  #record-editor{width:100%;max-width:none;height:100dvh;max-height:100dvh;border-radius:0}
+  #record-editor .pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #record-editor input:not([type=checkbox]),#record-editor select{padding-inline:8px}
+  .register-top .presets{width:100%}
+  .register-top .presets button{white-space:normal}
+  .register-top .presets button:last-child{flex:2}
+  #record-filters{min-width:0;gap:7px}
+  .roll-row{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:15px}
+  .roll-row>div{grid-column:1/-1}
+  #admin .sections{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #admin .sections button:last-child{grid-column:1/-1}
+  #admin .sections button{font-size:13px;min-height:38px;padding:6px 2px;flex-wrap:wrap}
+  .checkins{gap:8px 14px}
+  .time-line{gap:8px}
+  .time-line.individual{grid-template-columns:1fr 1fr}
+  .time-line.individual label:first-child{grid-column:1/2;grid-row:1}
+  .time-line.individual .remove{grid-column:2;grid-row:1}
+}
+@media(max-width:540px){
+  #admin .desk-intro .btn{font-size:14px;gap:6px}
+  #admin .desk-intro h2{font-size:25px}
+  #record-editor .record-content>fieldset:first-of-type .pair{grid-template-columns:minmax(0,1fr)}
+  .time-line{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .time-line strong{grid-column:1/-1;margin:0}
+  .time-line.individual label:first-child{grid-column:1/-1;max-width:65%}
+  .time-line.individual .remove{justify-self:end}
+  #admin .sections button{font-size:12px}
+  .desk-actions .link{font-size:13px}
+  #admin .desk-actions{gap:9px}
+  .record-actions{justify-content:space-between;gap:6px}
+  #record-editor .presets button{font-size:14px}
+  .record-actions .btn{font-size:14px}
+  #record-filters input,#record-filters select{font-size:14px;padding-inline:8px}
+}
+@media print{.desk-actions,#enrolments,#record-editor{display:none!important}}
+.days input{margin:0;padding:0;border:none;height:100%}
+@media(max-width:355px){
+  #admin .sections{grid-template-columns:1.22fr 1fr 1fr}
+  #admin .sections button{gap:2px}
+  .record-plan span{display:block}
+}

@@ -95,13 +95,27 @@ const calendarUI=(()=>{
     $('#slot-note').textContent=t('Confirmadas','Confirmed')+' '+bookings.length+'  ·  '+t('Livres','Remaining')+' '+left;
     const matches=$('#matches');
     matches.replaceChildren();
-    const waiting=demo.list().filter(row=>row.status===3&&row.sessions?.some(s=>s.date===d));
+    const families=diary.register();
+    for(const family of families){
+      const session=diary.session(family,d,true);
+      if(!session)continue;
+      const edit=document.createElement('button');
+      edit.type='button';
+      edit.className='link';
+      const state=family.state==='waiting'?label.wait:t('Matrícula','Enrolment');
+      edit.textContent=family.name+' · '+session.arrival+'–'+session.departure+' · '+state+' ↗';
+      edit.onclick=()=>registerUI.open(family);
+      matches.append(edit);
+    }
+    const waiting=demo.list().filter(row=>row.status===3&&!families.some(r=>r.enquiryId===row.id)&&
+      (row.sessions?row.sessions.some(s=>s.date===d):
+       row.days.includes(diary.dayName(d))&&(!row.start||row.start<=d.slice(0,7))));
     for(const row of waiting){
       const link=document.createElement('a');
       link.className='link';
       link.href='#admin/'+row.id;
-      const ready=diary.check(row.sessions)==='ok';
-      link.textContent=row.name+' · '+(ready?t('Já pode confirmar','Ready to confirm'):label.wait)+' ↗';
+      const ready=row.sessions?diary.check(row.sessions)==='ok':left&&diary.within(row,slot);
+      link.textContent=row.name+' · '+(ready?t('Horário disponível','Time available'):label.wait)+' ↗';
       matches.append(link);
     }
     summary();

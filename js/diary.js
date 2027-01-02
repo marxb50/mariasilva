@@ -37,11 +37,100 @@ const diary=(()=>{
     return {arrival:'08:00',departure:thursday?'13:00':'17:30',
       capacity:thursday&&utc(date).getUTCDate()<=14?0:[2,2,1,1][dow(date)]};
   }
-  function schedule(requests=demo.list(),except=''){
+  // A registration can come from an enquiry or directly from Maria.
+  const register=()=>read('register',[]);
+  const stateOn=(r,date)=>(r.history||[]).find(rule=>date<rule.before)||r;
+  function session(r,date,includeWaiting=false){
+    const rule=stateOn(r,date);
+    if(rule.state!=='active'&&!(includeWaiting&&rule.state==='waiting'))return null;
+    if(date<rule.from||(rule.until&&date>rule.until))return null;
+    const time=rule.times.find(s=>s.date?s.date===date:s.day===dayName(date));
+    if(!time)return null;
+    const marks=r.log?.[date];
+    return {...time,date,id:r.id,name:r.name,registration:true,
+      fee:cost(time,rule.hourly,rule.daily),attendance:marks?.attendance||'',paid:!!marks?.paid,
+      received:marks?.paid?(marks.amount??cost(time,rule.hourly,rule.daily)):0};
+  }
+  function enrolmentStatus(r){
+    return r.state==='active'?4:r.state==='waiting'?3:2;
+  }
+  function availabilityConflicts(r){
+    if(r.state!=='active')return [];
+    const entries=register().filter(other=>other.id!==r.id);
+    const state=schedule(demo.list(),r.enquiryId,entries);
+    const start=r.from>dateOf()?r.from:dateOf();
+    const dates=new Set();
+    // Compare a full term, individual exceptions and changes to other ongoing schedules.
+    const addWeek=d=>{
+      for(let i=0;i<7;i++)dates.add(shift(d,i));
+    };
+    for(let i=0;i<13;i++)addWeek(shift(start,i*7));
+    for(const other of entries){
+      if(other.from>start)addWeek(other.from);
+      for(const s of other.times)if(s.date)dates.add(s.date);
+    }
+    for(const d of Object.keys(read('slots',{})))dates.add(d);
+    for(const row of demo.list())for(const s of row.sessions||[])dates.add(s.date);
+    for(const s of r.times)if(s.date)dates.add(s.date);
+    return [...dates].sort().filter(d=>{
+      if(d<start)return false;
+      const s=session(r,d);
+      if(!s)return false;
+      const {left,slot}=state(d);
+      return !left||!within(s,slot);
+    });
+  }
+  function saveRegistration(row,allowConflicts=false,applyPast=false){
+    const records=register(),old=records.find(r=>r.id===row.id);
+    const validDate=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(+utc(d))&&iso(utc(d))===d;
+    const keys=row.times.map(s=>s.date||s.day);
+    if(!row.id||!row.name.trim()||!validDate(row.from)||(row.until&&(!validDate(row.until)||row.until<row.from))||
+      !['active','waiting','paused','ended'].includes(row.state)||
+      ![row.hourly,row.daily].every(n=>Number.isSafeInteger(n)&&n>=0)||!keys.length||
+      new Set(keys).size!==keys.length||row.times.some(s=>!valid(s)||(s.date?
+        !validDate(s.date)||!dayName(s.date):!weekdays.includes(s.day))))return {invalid:true};
+    const firstWeek=Array.from({length:7},(_,i)=>shift(row.from,i));
+    if(!row.times.some(s=>s.date?s.date>=row.from&&(!row.until||s.date<=row.until):
+      firstWeek.some(d=>dayName(d)===s.day&&(!row.until||d<=row.until))))return {invalid:true};
+    if(row.enquiryId&&records.some(r=>r.enquiryId===row.enquiryId&&r.id!==row.id))return {duplicate:true};
+    const today=dateOf();
+    const next={...row,log:old?.log||{},history:applyPast?[]:[...(old?.history||[])]};
+    if(old&&!applyPast&&old.from<today&&next.history.at(-1)?.before!==today){
+      const {state,from,until,times,hourly,daily}=old;
+      next.history.push({before:today,state,from,until,times,hourly,daily});
+    }
+    if(!allowConflicts){
+      const conflicts=availabilityConflicts(next);
+      if(conflicts.length)return {conflicts};
+    }
+    write('register',[next,...records.filter(r=>r.id!==row.id)]);
+    return {ok:true};
+  }
+  function mark(id,date,patch){
+    const records=register(),row=records.find(r=>r.id===id);
+    const item=row&&session(row,date);
+    if(!item)return false;
+    if('paid' in patch)patch={...patch,amount:patch.paid?item.fee:0};
+    row.log[date]={...row.log[date],...patch};
+    write('register',records);
+    return true;
+  }
+  function removeRegistration(id){
+    const all=register();
+    const linked=all.find(r=>r.id===id)?.enquiryId;
+    if(linked){
+      const original=demo.list().find(row=>row.id===linked);
+      if(original?.status===4)demo.update(original,{status:2});
+    }
+    write('register',all.filter(r=>r.id!==id));
+  }
+
+  function schedule(requests=demo.list(),except='',records=register()){
+    const converted=new Set(records.map(r=>r.enquiryId).filter(Boolean));
     const settings=read('slots',{});
     const booked=new Map();
     for(const row of requests){
-      if(row.id===except||row.status!==4)continue;
+      if(row.id===except||row.status!==4||converted.has(row.id))continue;
       for(const s of row.sessions||[]){
         if(!booked.has(s.date))booked.set(s.date,[]);
         booked.get(s.date).push({...s,id:row.id,name:row.name});
@@ -49,7 +138,11 @@ const diary=(()=>{
     }
     return date=>{
       const slot=Object.hasOwn(settings,date)?settings[date]:example(date);
-      const bookings=booked.get(date)||[];
+      const bookings=[...(booked.get(date)||[])];
+      for(const row of records){
+        const s=session(row,date);
+        if(s)bookings.push(s);
+      }
       return {slot,bookings,left:Math.max(0,(slot?.capacity||0)-bookings.length)};
     };
   }
@@ -88,19 +181,27 @@ const diary=(()=>{
     return days;
   }
   function report(d,kind){
-    const days=period(d,kind), all=demo.list(),notes=ideas(),state=schedule(all);
+    const records=register();
+    const linked=new Map(records.filter(r=>r.enquiryId).map(r=>[r.enquiryId,r]));
+    const all=demo.list().map(q=>linked.has(q.id)?{...q,status:enrolmentStatus(linked.get(q.id))}:q);
+    const days=period(d,kind),notes=ideas(),state=schedule(all,'',records);
     const rows=days.map(date=>{
       const {slot,bookings,left}=state(date);
       const enquiries=all.filter(r=>dateOf(r.created)===date);
       const suggestions=notes.filter(r=>dateOf(r.created)===date).length;
       return {date,enquiries,suggestions,capacity:slot?.capacity||0,free:left,booked:bookings.length,
-        minutes:total(bookings,duration),fees:total(bookings,s=>cost(s))};
+        extra:Math.max(0,bookings.length-(slot?.capacity||0)),
+        present:bookings.filter(s=>s.attendance==='present').length,
+        absent:bookings.filter(s=>s.attendance==='absent').length,
+        paid:total(bookings,s=>s.received||0),
+        minutes:total(bookings,duration),fees:total(bookings,s=>s.fee??cost(s))};
     });
     const count=key=>total(rows,v=>v[key]);
     const messages=rows.flatMap(r=>r.enquiries);
     const status=demo.statuses.map((_,index)=>messages.filter(r=>r.status===index).length);
     return {rows,status,count,messages:messages.length};
   }
-  return {dateOf,shift,month,dow,dayName,firstOpen,format,read,write,identifier,duration,hours,cost,gbp,
+  return {register,saveRegistration,removeRegistration,mark,session,enrolmentStatus,
+    dateOf,shift,month,dow,dayName,firstOpen,format,read,write,identifier,duration,hours,cost,gbp,
     valid,total,within,schedule,saveDates,check,conflict,ideas,categories,stages,ideaUpdate,period,report};
 })();

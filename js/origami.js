@@ -147,6 +147,14 @@
   in vec3 v_meta;
 
   uniform vec3 u_light_dir;
+  uniform vec3 u_front_col;
+  uniform vec3 u_back_col;
+  uniform vec3 u_dart_col;
+  uniform vec3 u_accent_col;
+  uniform vec3 u_crease_f;
+  uniform vec3 u_crease_b;
+  uniform vec3 u_hem_f;
+  uniform vec3 u_hem_b;
   out vec4 fragColor;
 
   vec3 filmic(vec3 c) {
@@ -161,31 +169,21 @@
     vec3 V = normalize(vec3(0.0, 0.0, 5.15) - v_world);
     vec3 L = normalize(u_light_dir);
 
-    // Exact Model 279 Marfim & Rubi palette (#fff5d8 washi ivory + #ef3426 ruby + #ffb22d gold)
-    vec3 frontCol = vec3(1.000, 0.961, 0.855);
-    vec3 backCol  = vec3(0.937, 0.204, 0.149);
-    vec3 dartCol  = vec3(0.937, 0.204, 0.149);
-    vec3 goldCol  = vec3(1.000, 0.698, 0.176);
-    vec3 creaseF  = vec3(0.810, 0.590, 0.430);
-    vec3 creaseB  = vec3(1.000, 0.630, 0.430);
-    vec3 hemIvory = vec3(0.760, 0.550, 0.400);
-    vec3 hemRuby  = vec3(1.000, 0.945, 0.805);
-
     vec3 baseCol;
     vec3 creaseCol;
     vec3 hemCol;
     if (mat > 1.5) {
-      baseCol = goldCol;
-      creaseCol = vec3(0.92, 0.62, 0.18);
-      hemCol = vec3(0.82, 0.48, 0.10);
+      baseCol = u_accent_col;
+      creaseCol = u_accent_col * 0.78;
+      hemCol = u_accent_col * 0.68;
     } else if (mat > 0.5) {
-      baseCol = gl_FrontFacing ? dartCol : frontCol;
-      creaseCol = gl_FrontFacing ? creaseB : creaseF;
-      hemCol = gl_FrontFacing ? hemRuby : hemIvory;
+      baseCol = gl_FrontFacing ? u_dart_col : u_front_col;
+      creaseCol = gl_FrontFacing ? u_crease_b : u_crease_f;
+      hemCol = gl_FrontFacing ? u_hem_b : u_hem_f;
     } else {
-      baseCol = gl_FrontFacing ? frontCol : backCol;
-      creaseCol = gl_FrontFacing ? creaseF : creaseB;
-      hemCol = gl_FrontFacing ? hemIvory : hemRuby;
+      baseCol = gl_FrontFacing ? u_front_col : u_back_col;
+      creaseCol = gl_FrontFacing ? u_crease_f : u_crease_b;
+      hemCol = gl_FrontFacing ? u_hem_f : u_hem_b;
     }
 
     baseCol *= (1.0 + tone * 1.15);
@@ -193,7 +191,7 @@
     float ndl = dot(L, N);
     vec3 amb = vec3(0.60, 0.56, 0.59) + vec3(0.12, 0.15, 0.17) * N.y;
     vec3 key = vec3(0.56, 0.53, 0.45) * max(0.0, ndl);
-    vec3 bounce = vec3(0.96, 0.30, 0.18) * (0.10 * max(0.0, -ndl));
+    vec3 bounce = u_back_col * (0.11 * max(0.0, -ndl));
     vec3 outCol = baseCol * (amb + key) + bounce + baseCol * (0.08 * max(0.0, -ndl));
 
     float fres = pow(1.0 - max(0.0, dot(N, V)), 3.6);
@@ -221,6 +219,50 @@
     outCol = filmic(outCol);
     fragColor = vec4(outCol, 1.0);
   }`;
+
+  // Palettes: 0 = Main Hero Model 279 (Marfim & Rubi); 1..6 = Maria Silva logo palette for small 3D planes!
+  const HERO_PALETTE = {
+    front: [1.000, 0.961, 0.855],
+    back: [0.937, 0.204, 0.149],
+    dart: [0.937, 0.204, 0.149],
+    accent: [1.000, 0.698, 0.176],
+    creaseF: [0.810, 0.590, 0.430],
+    creaseB: [1.000, 0.630, 0.430],
+    hemF: [0.760, 0.550, 0.400],
+    hemB: [1.000, 0.945, 0.805]
+  };
+  const SMALL_PALETTES = [
+    // 0: Logo Green (#08a262) + Washi Ivory collar + Logo Yellow lock (#ffcf34)
+    {
+      front: [0.031, 0.635, 0.384], back: [0.018, 0.420, 0.265], dart: [1.000, 0.965, 0.860], accent: [1.000, 0.812, 0.204],
+      creaseF: [0.580, 0.900, 0.760], creaseB: [0.780, 0.620, 0.460], hemF: [0.840, 0.970, 0.900], hemB: [0.025, 0.460, 0.290]
+    },
+    // 1: Logo Yellow (#ffcf34) + Logo Red collar (#ea3646) + Logo Green lock (#08a262)
+    {
+      front: [1.000, 0.812, 0.204], back: [0.920, 0.565, 0.080], dart: [0.918, 0.212, 0.275], accent: [0.031, 0.635, 0.384],
+      creaseF: [0.830, 0.560, 0.100], creaseB: [1.000, 0.720, 0.620], hemF: [0.820, 0.540, 0.080], hemB: [1.000, 0.950, 0.820]
+    },
+    // 2: Logo Sky Blue (#08afe3) + Washi Ivory collar + Logo Yellow lock (#ffcf34)
+    {
+      front: [0.031, 0.686, 0.890], back: [0.035, 0.440, 0.670], dart: [1.000, 0.965, 0.860], accent: [1.000, 0.812, 0.204],
+      creaseF: [0.680, 0.910, 0.980], creaseB: [0.760, 0.620, 0.480], hemF: [0.860, 0.965, 1.000], hemB: [0.035, 0.460, 0.680]
+    },
+    // 3: Logo Red (#ea3646) + Washi Ivory collar + Logo Yellow lock (#ffcf34)
+    {
+      front: [0.918, 0.212, 0.275], back: [0.660, 0.115, 0.175], dart: [1.000, 0.965, 0.860], accent: [1.000, 0.812, 0.204],
+      creaseF: [1.000, 0.640, 0.620], creaseB: [0.780, 0.610, 0.480], hemF: [1.000, 0.940, 0.840], hemB: [0.720, 0.140, 0.210]
+    },
+    // 4: Brand Teal (#00897b) + Logo Yellow collar (#ffcf34) + Logo Red lock (#ea3646)
+    {
+      front: [0.040, 0.560, 0.515], back: [0.025, 0.365, 0.340], dart: [1.000, 0.812, 0.204], accent: [0.918, 0.212, 0.275],
+      creaseF: [0.600, 0.890, 0.850], creaseB: [0.840, 0.580, 0.120], hemF: [0.850, 0.970, 0.950], hemB: [0.025, 0.390, 0.360]
+    },
+    // 5: Washi Ivory (#fff5d8) + Logo Red collar (#ea3646) + Logo Sky Blue lock (#08afe3)
+    {
+      front: [1.000, 0.961, 0.855], back: [0.918, 0.212, 0.275], dart: [0.918, 0.212, 0.275], accent: [0.031, 0.686, 0.890],
+      creaseF: [0.810, 0.590, 0.430], creaseB: [1.000, 0.640, 0.600], hemF: [0.760, 0.550, 0.400], hemB: [1.000, 0.945, 0.805]
+    }
+  ];
 
   function createWebGL2Renderer() {
     const canvas = document.createElement('canvas');
@@ -269,6 +311,16 @@
     const uRot = gl.getUniformLocation(prog, 'u_rot');
     const uProj = gl.getUniformLocation(prog, 'u_proj');
     const uLight = gl.getUniformLocation(prog, 'u_light_dir');
+    const uPal = {
+      front: gl.getUniformLocation(prog, 'u_front_col'),
+      back: gl.getUniformLocation(prog, 'u_back_col'),
+      dart: gl.getUniformLocation(prog, 'u_dart_col'),
+      accent: gl.getUniformLocation(prog, 'u_accent_col'),
+      creaseF: gl.getUniformLocation(prog, 'u_crease_f'),
+      creaseB: gl.getUniformLocation(prog, 'u_crease_b'),
+      hemF: gl.getUniformLocation(prog, 'u_hem_f'),
+      hemB: gl.getUniformLocation(prog, 'u_hem_b')
+    };
 
     const fovy = 0.68, f = 1 / Math.tan(fovy * 0.5), near = 0.2, far = 20.0, nf = 1 / (near - far);
     const proj = new Float32Array([
@@ -286,7 +338,7 @@
     return {
       canvas,
       isLost: () => lost || gl.isContextLost(),
-      draw(rot3, flex, ripple) {
+      draw(rot3, flex, ripple, pal = HERO_PALETTE) {
         const mesh = meshEngine.build(1.0, flex, ripple, 1.0);
         gl.viewport(0, 0, SPRITE_PX, SPRITE_PX);
         gl.clearColor(0, 0, 0, 0);
@@ -301,6 +353,14 @@
         gl.uniformMatrix3fv(uRot, false, rot3);
         gl.uniformMatrix4fv(uProj, false, proj);
         gl.uniform3fv(uLight, light);
+        gl.uniform3fv(uPal.front, pal.front);
+        gl.uniform3fv(uPal.back, pal.back);
+        gl.uniform3fv(uPal.dart, pal.dart);
+        gl.uniform3fv(uPal.accent, pal.accent);
+        gl.uniform3fv(uPal.creaseF, pal.creaseF);
+        gl.uniform3fv(uPal.creaseB, pal.creaseB);
+        gl.uniform3fv(uPal.hemF, pal.hemF);
+        gl.uniform3fv(uPal.hemB, pal.hemB);
         gl.bindVertexArray(vao);
         gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, mesh.data);
@@ -323,7 +383,7 @@
     return {
       canvas,
       isLost: () => false,
-      draw(rot3, flex, ripple) {
+      draw(rot3, flex, ripple, pal = HERO_PALETTE) {
         const mesh = meshEngine.build(1.0, flex, ripple, 1.0);
         const d = mesh.data, st = meshEngine.stride;
         ctx.clearRect(0, 0, SPRITE_PX, SPRITE_PX);
@@ -357,16 +417,17 @@
           const sign = front ? 1 : -1;
           const ndl = Math.max(0, (nx * light[0] + ny * light[1] + nz * light[2]) * sign);
           const lit = 0.64 + 0.44 * ndl;
-          let rgb;
-          if (mat === 2) rgb = [255, 178, 45];
-          else if (mat === 1) rgb = front ? [239, 52, 38] : [255, 245, 218];
-          else rgb = front ? [255, 245, 218] : [239, 52, 38];
+          let c;
+          if (mat === 2) c = pal.accent;
+          else if (mat === 1) c = front ? pal.dart : pal.front;
+          else c = front ? pal.front : pal.back;
+          const sCol = front ? pal.creaseF : pal.creaseB;
           const zBias = mat === 2 ? 0.09 : mat === 1 ? 0.045 : 0;
           tris.push({
             pts,
             z: zSum / 3 + (front ? zBias : -zBias),
-            fill: `rgb(${Math.min(255, Math.round(rgb[0] * lit * (1 + tone)))},${Math.min(255, Math.round(rgb[1] * lit * (1 + tone)))},${Math.min(255, Math.round(rgb[2] * lit * (1 + tone)))})`,
-            stroke: mat === 0 && front ? 'rgba(186,136,102,0.55)' : 'rgba(255,243,207,0.45)'
+            fill: `rgb(${Math.min(255, Math.round(c[0] * 255 * lit * (1 + tone)))},${Math.min(255, Math.round(c[1] * 255 * lit * (1 + tone)))},${Math.min(255, Math.round(c[2] * 255 * lit * (1 + tone)))})`,
+            stroke: `rgba(${Math.round(sCol[0] * 255)},${Math.round(sCol[1] * 255)},${Math.round(sCol[2] * 255)},0.55)`
           });
         }
         tris.sort((a, b) => a.z - b.z);
@@ -722,7 +783,45 @@
     }
   }
 
-  const heroState = { x: 0, y: 0, radius: 0, active: true };
+  // Helper exposed to sky.js so all small fleet planes use the exact 62-tri 3D Model 279 geometry
+  // in the Maria Silva logo palette (with zero duplicate Wasm embedding).
+  const spriteRot = new Float32Array(9);
+  function renderSmallSprite(paletteIndex, bankRad, sizePx = 112) {
+    // Orient nose pointing straight right (+X) with flattering 3/4 view toward viewer (+Z) + bank roll
+    const fx = 1, fy = 0, fz = 0.14;
+    const fLen = Math.hypot(fx, fy, fz);
+    const Fx = fx / fLen, Fy = fy / fLen, Fz = fz / fLen;
+    const ux = 0, uy = 0.56, uz = 0.83;
+    let rx = uy * Fz - uz * Fy, ry = uz * Fx - ux * Fz, rz = ux * Fy - uy * Fx;
+    const rLen = Math.hypot(rx, ry, rz) || 1;
+    rx /= rLen; ry /= rLen; rz /= rLen;
+    const u0x = Fy * rz - Fz * ry, u0y = Fz * rx - Fx * rz, u0z = Fx * ry - Fy * rx;
+    const cr = Math.cos(bankRad), sr = Math.sin(bankRad);
+    spriteRot[0] = rx * cr + u0x * sr; spriteRot[1] = ry * cr + u0y * sr; spriteRot[2] = rz * cr + u0z * sr;
+    spriteRot[3] = u0x * cr - rx * sr; spriteRot[4] = u0y * cr - ry * sr; spriteRot[5] = u0z * cr - rz * sr;
+    spriteRot[6] = Fx; spriteRot[7] = Fy; spriteRot[8] = Fz;
+
+    const pal = SMALL_PALETTES[paletteIndex % SMALL_PALETTES.length];
+    const src = getRenderer().draw(spriteRot, 0.14 + Math.abs(bankRad) * 0.22, 0.0, pal);
+    const out = document.createElement('canvas');
+    out.width = out.height = sizePx;
+    const octx = out.getContext('2d');
+    octx.drawImage(src, 0, 0, sizePx, sizePx);
+    return out;
+  }
+
+  const heroState = {
+    x: 0,
+    y: 0,
+    radius: 0,
+    active: true,
+    smallPalettes: SMALL_PALETTES,
+    getMesh() {
+      const m = meshEngine.build(1.0, 0.16, 0.0, 1.0);
+      return { count: m.count, stride: meshEngine.stride, data: new Float32Array(m.data) };
+    },
+    renderSmallSprite
+  };
   window.origamiFlight = heroState;
 
   function renderStage(s, elapsed) {

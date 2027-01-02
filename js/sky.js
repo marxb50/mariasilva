@@ -121,28 +121,41 @@
     }
   }
 
-  // The same four folded paper triangles and palette are used by both renderers.
-  const colours=[[.17,.70,.64],[.97,.40,.33],[.97,.69,.14],[.26,.60,.83]];
+  // All small background planes use the 3D Model 279 Origami mesh in the Maria Silva logo palette
+  // (green, yellow, sky blue, red, brand teal and warm ivory) with zero dotted trails.
+  const colours=[[.031,.635,.384],[1,.812,.204],[.031,.686,.890],[.918,.212,.275],[.040,.560,.515],[1,.961,.855]];
   const edge=[[-.50,-.42,.02],[-.26,-.05,.04],[-.38,0,-.30],[-.26,.05,.04],[-.50,.42,.02]];
   const tip=[.64,0,0], shades=[1,.72,.56,.86];
   const faces=shades.map((_,k)=>[tip,edge[k],edge[k+1]]);
   function canvasRenderer(){
     const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
     const sprites=[];
-    // Pre-render small paper cut-outs. The frame loop only rotates and blits them.
-    for(const rgb of colours) for(let j=0;j<=10;j++){
-      const sprite=document.createElement('canvas');
-      sprite.width=sprite.height=96;
-      const c=sprite.getContext('2d'), bank=(j-5)*.16;
-      c.setTransform(70,0,0,70,48,48);
-      faces.forEach((face,k)=>{
-        c.beginPath();
-        for(const [x,y,z] of face)c.lineTo(x,y*Math.cos(bank)+z*Math.sin(bank));
-        c.closePath();
-        c.fillStyle='rgb('+rgb.map(v=>Math.round(255*v*shades[k])).join(',')+')';
-        c.lineWidth=.018;c.strokeStyle=c.fillStyle;c.stroke();c.fill();
-      });
-      sprites.push(sprite);
+    const bankSteps=13, bankSpan=1.05;
+    const orig=window.origamiFlight;
+    const paletteCount=orig?.smallPalettes?.length || colours.length;
+    // Pre-render crisp 3D origami sprites across logo colors & bank angles once at startup.
+    if(orig?.renderSmallSprite){
+      for(let p=0;p<paletteCount;p++){
+        for(let j=0;j<bankSteps;j++){
+          const bank=((j/(bankSteps-1))*2-1)*bankSpan;
+          sprites.push(orig.renderSmallSprite(p,bank,112));
+        }
+      }
+    } else {
+      for(const rgb of colours) for(let j=0;j<bankSteps;j++){
+        const sprite=document.createElement('canvas');
+        sprite.width=sprite.height=96;
+        const c=sprite.getContext('2d'), bank=((j/(bankSteps-1))*2-1)*bankSpan;
+        c.setTransform(70,0,0,70,48,48);
+        faces.forEach((face,k)=>{
+          c.beginPath();
+          for(const [x,y,z] of face)c.lineTo(x,y*Math.cos(bank)+z*Math.sin(bank));
+          c.closePath();
+          c.fillStyle='rgb('+rgb.map(v=>Math.round(255*v*shades[k])).join(',')+')';
+          c.lineWidth=.018;c.strokeStyle=c.fillStyle;c.stroke();c.fill();
+        });
+        sprites.push(sprite);
+      }
     }
     return {
       canvas,
@@ -150,49 +163,114 @@
       render(n,d){
         ctx.resetTransform();ctx.clearRect(0,0,canvas.width,canvas.height);
         for(let i=0;i<n*8;i+=8){
-          const a=data[i+2]*d, b=data[i+3]*d, size=data[i+5]*(96/70);
-          ctx.setTransform(a,b,-b,a,data[i]*d,data[i+1]*d);
+          const dx=data[i+2], dy=data[i+3], size=data[i+5]*1.62;
+          const flip=dx<0 ? -1 : 1;
+          const bIdx=Math.max(0,Math.min(bankSteps-1,Math.round(((data[i+4]*flip/bankSpan)+1)*(bankSteps-1)*0.5)));
+          const pIdx=Math.round(data[i+7])%paletteCount;
+          ctx.setTransform(dx*d, dy*d, -dy*d*flip, dx*d*flip, data[i]*d, data[i+1]*d);
           ctx.globalAlpha=data[i+6];
-          ctx.drawImage(sprites[11*data[i+7]+Math.round(data[i+4]/.16)+5],-size/2,-size/2,size,size);
+          ctx.drawImage(sprites[bankSteps*pIdx+bIdx], -size*0.5, -size*0.5, size, size);
         }
       }
     };
   }
 
-  // All visible planes share a single instanced draw call in WebGL 2.
+  // All 2,048 visible 3D origami planes share a single instanced draw call in WebGL 2.
   function threeRenderer(T,canvas,gl){
     const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true});
     const scene=new T.Scene(), camera=new T.Camera(), geo=new T.InstancedBufferGeometry();
-    const viewport=new T.Vector2(), points=[], shade=[];
-    faces.forEach((face,k)=>face.forEach(v=>{points.push(...v);shade.push(shades[k])}));
+    const viewport=new T.Vector2();
+    const orig=window.origamiFlight;
+    const pals=orig?.smallPalettes || colours.map(c=>({front:c,back:c.map(v=>v*0.65),dart:[1,.96,.86],accent:[1,.81,.2]}));
+    const mesh=orig?.getMesh?.();
+    const points=[], norms=[], mats=[], tones=[];
+    if(mesh){
+      const d=mesh.data, st=mesh.stride;
+      for(let i=0;i<mesh.count;i++){
+        const o=i*st;
+        // Scale local origami mesh (length ~2.66) to unit diameter so paper.y controls pixel size cleanly
+        points.push(d[o]*0.42, d[o+1]*0.42, d[o+2]*0.42);
+        norms.push(d[o+3], d[o+4], d[o+5]);
+        mats.push(d[o+9]);
+        tones.push(d[o+10]);
+      }
+    } else {
+      faces.forEach((face,k)=>face.forEach(v=>{points.push(...v);norms.push(0,1,0);mats.push(0);tones.push(shades[k]-1)}));
+    }
     geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
-    geo.setAttribute('shade',new T.Float32BufferAttribute(shade,1));
+    geo.setAttribute('norm',new T.Float32BufferAttribute(norms,3));
+    geo.setAttribute('mat',new T.Float32BufferAttribute(mats,1));
+    geo.setAttribute('tone',new T.Float32BufferAttribute(tones,1));
     const attribute=name=>{
       const a=new T.InstancedBufferAttribute(new Float32Array(4*count),4);
       a.setUsage(T.DynamicDrawUsage);geo.setAttribute(name,a);
       return a;
     };
     const pos=attribute('pose'), style=attribute('paper');
+    const frontArr=new Float32Array(pals.flatMap(p=>p.front));
+    const backArr=new Float32Array(pals.flatMap(p=>p.back));
+    const dartArr=new Float32Array(pals.flatMap(p=>p.dart));
+    const accentArr=new Float32Array(pals.flatMap(p=>p.accent));
     const material=new T.ShaderMaterial({
-      uniforms:{viewport:{value:viewport},inks:{value:new Float32Array(colours.flat())}},
-      transparent:true,depthWrite:false,depthTest:false,side:T.DoubleSide,forceSinglePass:true,
+      uniforms:{
+        viewport:{value:viewport},
+        frontCols:{value:frontArr},
+        backCols:{value:backArr},
+        dartCols:{value:dartArr},
+        accentCols:{value:accentArr}
+      },
+      transparent:true,depthWrite:true,depthTest:true,side:T.DoubleSide,
       vertexShader:`
+        attribute vec3 norm;
+        attribute float mat, tone;
         attribute vec4 pose, paper;
-        attribute float shade;
         uniform vec2 viewport;
-        uniform vec3 inks[4];
-        varying vec4 ink;
+        varying vec3 vNorm;
+        varying float vMat, vTone, vAlpha, vPal;
         void main(){
-          vec2 wing = vec2(position.x, position.y*cos(paper.x) + position.z*sin(paper.x));
-          vec2 xy = pose.xy + mat2(pose.z,pose.w,-pose.w,pose.z)*wing*paper.y;
-          gl_Position = vec4(xy/viewport*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
-          ink = vec4(inks[int(paper.w)]*shade,paper.z);
+          // Right-handed 3D basis oriented cleanly along (pose.z, -pose.w) so left & right flights stay upright
+          vec3 F = normalize(vec3(pose.z, -pose.w, 0.14));
+          vec3 Uref = vec3(0.0, 0.56, 0.83);
+          vec3 R0 = normalize(cross(Uref, F));
+          vec3 U0 = cross(F, R0);
+          float bank = paper.x * (pose.z < 0.0 ? -1.0 : 1.0);
+          float cb = cos(bank), sb = sin(bank);
+          vec3 R = R0 * cb + U0 * sb;
+          vec3 U = U0 * cb - R0 * sb;
+          mat3 rot = mat3(R, U, F);
+          vec3 wp = rot * position;
+          vNorm = normalize(rot * norm);
+          vMat = mat;
+          vTone = tone;
+          vAlpha = paper.z;
+          vPal = paper.w;
+          vec2 xy = pose.xy + vec2(wp.x, -wp.y) * paper.y * 1.48;
+          // Separate instances slightly in depth while preserving true per-plane self-occlusion
+          float zClip = clamp(-wp.z * 0.08 + (1.0 - paper.z) * 0.45, -0.95, 0.95);
+          gl_Position = vec4(xy / viewport * vec2(2.0, -2.0) + vec2(-1.0, 1.0), zClip, 1.0);
         }`,
-      fragmentShader:`varying vec4 ink; void main(){gl_FragColor=ink;}`
+      fragmentShader:`
+        uniform vec3 frontCols[6], backCols[6], dartCols[6], accentCols[6];
+        varying vec3 vNorm;
+        varying float vMat, vTone, vAlpha, vPal;
+        void main(){
+          if (vAlpha < 0.02) discard;
+          int idx = int(clamp(floor(vPal + 0.5), 0.0, 5.0));
+          vec3 N = gl_FrontFacing ? normalize(vNorm) : -normalize(vNorm);
+          vec3 L = normalize(vec3(-0.46, 0.72, 0.52));
+          vec3 base;
+          if (vMat > 1.5) base = accentCols[idx];
+          else if (vMat > 0.5) base = gl_FrontFacing ? dartCols[idx] : frontCols[idx];
+          else base = gl_FrontFacing ? frontCols[idx] : backCols[idx];
+          base *= (1.0 + vTone * 1.1);
+          float ndl = dot(L, N);
+          vec3 lit = base * (0.64 + 0.44 * max(0.0, ndl)) + backCols[idx] * (0.09 * max(0.0, -ndl));
+          gl_FragColor = vec4(lit, vAlpha);
+        }`
     });
-    const mesh=new T.Mesh(geo,material);
-    mesh.frustumCulled=false;
-    scene.add(mesh);
+    const meshObj=new T.Mesh(geo,material);
+    meshObj.frustumCulled=false;
+    scene.add(meshObj);
     return {
       canvas,
       resize(w,h,d){viewport.set(w,h);renderer.setPixelRatio(d);renderer.setSize(w,h,false)},
@@ -219,7 +297,7 @@
     if(gpuTried || location.protocol==='file:')return;
     gpuTried=true;
     const canvas=document.createElement('canvas');
-    const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,depth:false});
+    const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,depth:true});
     if(!gl)return;
     try{
       const T=await import('../vendor/three/three.js');
@@ -235,12 +313,17 @@
     }
   }
 
-  // Keep the central text, real photographs and controls free of moving shapes.
-  const protectedAreas=document.querySelectorAll([
-    '.hero-copy','.gallery-btn','.scene figcaption','.facts li','.assembly','.biography',
-    '.activities h2','.activities .wrap>p','.photos figure','.credit','.fees>div',
-    '.reviews .wrap','.faq h2','.faq details','.contact .split>div','.contact-head>div','.contact-info','#family','footer .wrap'
+  // Keep real photographs and interactive booking controls completely unobstructed,
+  // while letting small 3D planes glide softly across open space and lightly past text on mobile too.
+  const hardProtected=document.querySelectorAll([
+    '.gallery-btn','.photos figure','#family','footer .wrap'
   ].join(','));
+  const softProtected=document.querySelectorAll([
+    '.hero-copy','.scene figcaption','.facts li','.assembly','.biography',
+    '.activities h2','.activities .wrap>p','.credit','.fees>div',
+    '.reviews .wrap','.faq h2','.faq details','.contact-head>div','.contact-info'
+  ].join(','));
+  let hardRects=[], softRects=[], visHard=[], visSoft=[];
   function measure(el){
     const r=el.getBoundingClientRect();
     return {left:r.left,right:r.right,top:r.top+scrollY,bottom:r.bottom+scrollY};
@@ -249,52 +332,66 @@
     const w=sky.clientWidth, h=sky.clientHeight, d=Math.min(devicePixelRatio||1,1.5);
     if(dirty||w!==width||h!==height||d!==dpr)painter.resize(w,h,d);
     width=w;height=h;dpr=d;header=$('header').offsetHeight;
-    rects=Array.from(protectedAreas,measure);
+    hardRects=Array.from(hardProtected,measure);
+    softRects=Array.from(softProtected,measure);
     room=measure($('.room'));
     heroBox=measure(flight);
     gliders.forEach(sizeRoute);
     dirty=false;filterRects();
   }
   function filterRects(){
-    if(rects)visible=rects.filter(r=>r.bottom>=scrollY-60&&r.top<=scrollY+height+60);
+    visHard=hardRects.filter(r=>r.bottom>=scrollY-60&&r.top<=scrollY+height+60);
+    visSoft=softRects.filter(r=>r.bottom>=scrollY-60&&r.top<=scrollY+height+60);
   }
-  function fade(x,y,size){
-    const r=size*.6;
-    let clearance=55;
+  function fade(x,y,size,mobile){
+    const r=size*.55;
+    let hardGap=55;
     const distance=(x-heroX)**2+(y-heroY)**2;
-    if(distance<(heroRadius+55)**2)clearance=Math.sqrt(distance)-heroRadius;
-    for(let i=0;i<visible.length;i++){
-      const a=visible[i];
+    if(distance<(heroRadius+48)**2)hardGap=Math.sqrt(distance)-heroRadius;
+    for(let i=0;i<visHard.length;i++){
+      const a=visHard[i];
       const gap=Math.max(a.left-x,x-a.right,a.top-y,y-a.bottom);
       if(gap<r)return 0;
-      if(gap<clearance)clearance=gap;
+      if(gap<hardGap)hardGap=gap;
     }
-    return clamp((clearance-r)/Math.min(width*.045,33));
+    const hardAlpha=clamp((hardGap-r)/Math.min(width*.045,30));
+    if(hardAlpha<=0.01)return 0;
+    let softGap=55;
+    for(let i=0;i<visSoft.length;i++){
+      const a=visSoft[i];
+      const gap=Math.max(a.left-x,x-a.right,a.top-y,y-a.bottom);
+      if(gap<softGap)softGap=gap;
+    }
+    const softClear=clamp((softGap-r)/Math.min(width*.045,28));
+    // On mobile let small 3D planes cross freely across the screen with a gentle translucent glide over text
+    const textFloor=mobile ? (density>0.1 ? 0.14 : 0.28) : (density>0.1 ? 0.08 : 0.16);
+    return hardAlpha * (textFloor + (1 - textFloor) * softClear);
   }
   function drawFleet(){
-    const mobile=width<=760, light=mobile?12:18, total=density>0?count:light;
-    const sizeFactor=Math.max(.48,Math.min(1,Math.sqrt(width*height/1240000)));
+    const mobile=width<=760, light=mobile?10:16, total=density>0?count:light;
+    const sizeFactor=Math.max(.52,Math.min(1,Math.sqrt(width*height/1240000)));
     const frame=simulate(total,elapsed,width,height);
     const scroll=scrollY;
+    const palCount=window.origamiFlight?.smallPalettes?.length || colours.length;
     let k=0;
     for(let i=0;i<total;i++){
       const f=i*stride, x=frame[f], y=frame[f+1], z=frame[f+5], pageY=y+scroll;
-      if(y<header-24||y>height+30||x< -30||x>width+30)continue;
+      if(y<header-20||y>height+28||x<-28||x>width+28)continue;
       const base=i<light;
-      const size=base ? (mobile?16:22)+z*(mobile?15:24) : (9+27*z*z*z)*sizeFactor;
+      const size=base ? (mobile?16:20)+z*(mobile?13:18) : (10+24*z*z*z)*sizeFactor;
       const transition=base?1:smooth(clamp(density*2.3-1.3*((i*137)%count)/count));
-      let alpha=transition*fade(x,pageY,size)*(base ? .55+.32*z : .33+.50*z);
+      let alpha=transition*fade(x,pageY,size,mobile)*(base ? .68+.28*z : .40+.50*z);
       if(alpha<=.015)continue;
-      // The room is an illustration. Let a few planes skim it, leaving the sun clear.
+      // The room is an illustration. Let a few small planes skim past while keeping the sun clear.
       if(pageY>room.top-20 && pageY<room.bottom && x>room.left && x<room.right){
         const dx=x-room.left,dy=pageY-room.top,rw=room.right-room.left;
         if(dx<rw*.255&&dy<rw*.21)continue;
         const inside=Math.min(dx,rw-dx,dy,room.bottom-pageY);
-        alpha*=1-clamp(inside/(rw*.14))*(1-.36*density);
+        alpha*=1-clamp(inside/(rw*.16))*(1-.45*density);
       }
       if(alpha<=.015)continue;
       data[k++]=x;data[k++]=y;data[k++]=frame[f+2];data[k++]=frame[f+3];
-      data[k++]=frame[f+4];data[k++]=size;data[k++]=alpha;data[k++]=i%4;
+      data[k++]=frame[f+4];data[k++]=size;data[k++]=alpha;data[k++]=i%palCount;
     }
     painter.render(k/8,dpr);
   }
